@@ -48,6 +48,7 @@ static GtkWidget *g_all_btn = NULL;
 static GtkWidget **g_ws_btns = NULL;
 static GHashTable *g_thumbs = NULL;
 static cairo_surface_t *g_bg_cache = NULL;
+static int g_sakura_theme = 0;
 static int g_bg_w = 0;
 static int g_bg_h = 0;
 static int g_n_ws = 1;
@@ -139,9 +140,15 @@ static void ensure_bg_cache(int width, int height) {
     cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
 
     cairo_pattern_t *base = cairo_pattern_create_linear(0, 0, width, height);
-    cairo_pattern_add_color_stop_rgba(base, 0.0, 0.042, 0.052, 0.084, 0.90);
-    cairo_pattern_add_color_stop_rgba(base, 0.5, 0.058, 0.070, 0.112, 0.89);
-    cairo_pattern_add_color_stop_rgba(base, 1.0, 0.036, 0.045, 0.076, 0.92);
+    if (g_sakura_theme) {
+        cairo_pattern_add_color_stop_rgba(base, 0.0, 0.047, 0.028, 0.064, 0.92);
+        cairo_pattern_add_color_stop_rgba(base, 0.5, 0.059, 0.036, 0.078, 0.90);
+        cairo_pattern_add_color_stop_rgba(base, 1.0, 0.038, 0.022, 0.052, 0.94);
+    } else {
+        cairo_pattern_add_color_stop_rgba(base, 0.0, 0.042, 0.052, 0.084, 0.90);
+        cairo_pattern_add_color_stop_rgba(base, 0.5, 0.058, 0.070, 0.112, 0.89);
+        cairo_pattern_add_color_stop_rgba(base, 1.0, 0.036, 0.045, 0.076, 0.92);
+    }
     cairo_set_source(cr, base);
     cairo_paint(cr);
     cairo_pattern_destroy(base);
@@ -151,8 +158,13 @@ static void ensure_bg_cache(int width, int height) {
     double r1 = fmax(width, height) * 0.48;
     cairo_pattern_t *g1 = cairo_pattern_create_radial(width * 0.18, height * 0.16, 10.0,
                                                       width * 0.18, height * 0.16, r1);
-    cairo_pattern_add_color_stop_rgba(g1, 0.0, 0.48, 0.64, 0.97, 0.13);
-    cairo_pattern_add_color_stop_rgba(g1, 1.0, 0.48, 0.64, 0.97, 0.0);
+    if (g_sakura_theme) {
+        cairo_pattern_add_color_stop_rgba(g1, 0.0, 1.00, 0.52, 0.72, 0.10);
+        cairo_pattern_add_color_stop_rgba(g1, 1.0, 1.00, 0.52, 0.72, 0.0);
+    } else {
+        cairo_pattern_add_color_stop_rgba(g1, 0.0, 0.48, 0.64, 0.97, 0.13);
+        cairo_pattern_add_color_stop_rgba(g1, 1.0, 0.48, 0.64, 0.97, 0.0);
+    }
     cairo_set_source(cr, g1);
     cairo_paint(cr);
     cairo_pattern_destroy(g1);
@@ -160,8 +172,8 @@ static void ensure_bg_cache(int width, int height) {
     double r2 = fmax(width, height) * 0.44;
     cairo_pattern_t *g2 = cairo_pattern_create_radial(width * 0.84, height * 0.82, 10.0,
                                                       width * 0.84, height * 0.82, r2);
-    cairo_pattern_add_color_stop_rgba(g2, 0.0, 0.73, 0.60, 0.97, 0.11);
-    cairo_pattern_add_color_stop_rgba(g2, 1.0, 0.73, 0.60, 0.97, 0.0);
+    cairo_pattern_add_color_stop_rgba(g2, 0.0, 0.77, 0.61, 0.97, g_sakura_theme ? 0.09 : 0.11);
+    cairo_pattern_add_color_stop_rgba(g2, 1.0, 0.77, 0.61, 0.97, 0.0);
     cairo_set_source(cr, g2);
     cairo_paint(cr);
     cairo_pattern_destroy(g2);
@@ -169,8 +181,13 @@ static void ensure_bg_cache(int width, int height) {
     double r3 = fmax(width, height) * 0.36;
     cairo_pattern_t *g3 = cairo_pattern_create_radial(width * 0.52, height * 0.05, 8.0,
                                                       width * 0.52, height * 0.05, r3);
-    cairo_pattern_add_color_stop_rgba(g3, 0.0, 0.49, 0.81, 1.00, 0.06);
-    cairo_pattern_add_color_stop_rgba(g3, 1.0, 0.49, 0.81, 1.00, 0.0);
+    if (g_sakura_theme) {
+        cairo_pattern_add_color_stop_rgba(g3, 0.0, 1.00, 0.52, 0.72, 0.05);
+        cairo_pattern_add_color_stop_rgba(g3, 1.0, 1.00, 0.52, 0.72, 0.0);
+    } else {
+        cairo_pattern_add_color_stop_rgba(g3, 0.0, 0.49, 0.81, 1.00, 0.06);
+        cairo_pattern_add_color_stop_rgba(g3, 1.0, 0.49, 0.81, 1.00, 0.0);
+    }
     cairo_set_source(cr, g3);
     cairo_paint(cr);
     cairo_pattern_destroy(g3);
@@ -305,7 +322,10 @@ static gboolean on_draw_dot(GtkWidget *w, cairo_t *cr, gpointer data) {
     (void)w;
     (void)data;
     cairo_arc(cr, 3.0, 3.0, 2.8, 0.0, 2.0 * M_PI);
-    cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, 0.92);
+    if (g_sakura_theme)
+        cairo_set_source_rgba(cr, 1.00, 0.52, 0.72, 0.94);
+    else
+        cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, 0.92);
     cairo_fill(cr);
     return FALSE;
 }
@@ -317,9 +337,14 @@ static gboolean on_draw_accent_bar(GtkWidget *w, cairo_t *cr, gpointer data) {
     double h = alloc.height > 4 ? (double)alloc.height : 36.0;
     rounded_rect_path(cr, 0.0, 2.0, (double)alloc.width, h - 4.0, 2.0);
     cairo_pattern_t *pat = cairo_pattern_create_linear(0, 0, 0, h);
-    cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.49, 0.81, 1.00);
-    cairo_pattern_add_color_stop_rgb(pat, 0.5, 0.48, 0.64, 0.97);
-    cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.73, 0.60, 0.97);
+    if (g_sakura_theme) {
+        cairo_pattern_add_color_stop_rgb(pat, 0.0, 1.00, 0.52, 0.72);
+        cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.77, 0.61, 0.97);
+    } else {
+        cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.49, 0.81, 1.00);
+        cairo_pattern_add_color_stop_rgb(pat, 0.5, 0.48, 0.64, 0.97);
+        cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.73, 0.60, 0.97);
+    }
     cairo_set_source(cr, pat);
     cairo_fill(cr);
     cairo_pattern_destroy(pat);
@@ -338,6 +363,13 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
     int is_hover = (cv && cv->hovered);
     int is_active = (cv && cv->is_active_win);
 
+    double ar1 = g_sakura_theme ? 1.00 : 0.49;
+    double ag1 = g_sakura_theme ? 0.52 : 0.81;
+    double ab1 = g_sakura_theme ? 0.72 : 1.00;
+    double ar2 = g_sakura_theme ? 0.77 : 0.73;
+    double ag2 = g_sakura_theme ? 0.61 : 0.60;
+    double ab2 = 0.97;
+
     const double pad = 4.0;
     const double cx = pad;
     const double cy = pad;
@@ -347,13 +379,13 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
 
     if (is_sel) {
         /* Lightweight multi-ring neon aura (zero blur cost) */
-        const double aura_alphas[3] = { 0.08, 0.16, 0.28 };
+        const double aura_alphas[3] = { 0.07, 0.14, 0.24 };
         for (int i = 0; i < 3; i++) {
             double ex = 3.0 - i;
             rounded_rect_path(cr, cx - ex, cy - ex, cw + 2.0 * ex, ch + 2.0 * ex, rad + ex);
             cairo_pattern_t *ap = cairo_pattern_create_linear(0, 0, width, height);
-            cairo_pattern_add_color_stop_rgba(ap, 0.0, 0.49, 0.81, 1.00, aura_alphas[i]);
-            cairo_pattern_add_color_stop_rgba(ap, 1.0, 0.73, 0.60, 0.97, aura_alphas[i]);
+            cairo_pattern_add_color_stop_rgba(ap, 0.0, ar1, ag1, ab1, aura_alphas[i]);
+            cairo_pattern_add_color_stop_rgba(ap, 1.0, ar2, ag2, ab2, aura_alphas[i]);
             cairo_set_source(cr, ap);
             cairo_set_line_width(cr, 2.0);
             cairo_stroke(cr);
@@ -361,7 +393,7 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
         }
     } else if (is_hover) {
         rounded_rect_path(cr, cx - 1.5, cy - 1.5, cw + 3.0, ch + 3.0, rad + 1.5);
-        cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, 0.15);
+        cairo_set_source_rgba(cr, ar1, ag1, ab1, 0.15);
         cairo_set_line_width(cr, 2.5);
         cairo_stroke(cr);
     }
@@ -369,18 +401,34 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
     /* Card glass surface */
     rounded_rect_path(cr, cx, cy, cw, ch, rad);
     cairo_pattern_t *fill = cairo_pattern_create_linear(cx, cy, cx, cy + ch);
-    if (is_sel) {
-        cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.145, 0.185, 0.305, 0.97);
-        cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.095, 0.120, 0.200, 0.98);
-    } else if (is_hover) {
-        cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.125, 0.155, 0.240, 0.96);
-        cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.088, 0.108, 0.172, 0.97);
-    } else if (is_active) {
-        cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.112, 0.142, 0.222, 0.94);
-        cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.080, 0.100, 0.160, 0.96);
+    if (g_sakura_theme) {
+        if (is_sel) {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.135, 0.082, 0.165, 0.97);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.085, 0.052, 0.110, 0.98);
+        } else if (is_hover) {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.118, 0.072, 0.145, 0.96);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.078, 0.048, 0.100, 0.97);
+        } else if (is_active) {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.106, 0.064, 0.132, 0.95);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.072, 0.044, 0.092, 0.96);
+        } else {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.088, 0.055, 0.112, 0.92);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.062, 0.038, 0.080, 0.94);
+        }
     } else {
-        cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.098, 0.116, 0.172, 0.91);
-        cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.070, 0.084, 0.128, 0.94);
+        if (is_sel) {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.145, 0.185, 0.305, 0.97);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.095, 0.120, 0.200, 0.98);
+        } else if (is_hover) {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.125, 0.155, 0.240, 0.96);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.088, 0.108, 0.172, 0.97);
+        } else if (is_active) {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.112, 0.142, 0.222, 0.94);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.080, 0.100, 0.160, 0.96);
+        } else {
+            cairo_pattern_add_color_stop_rgba(fill, 0.0, 0.098, 0.116, 0.172, 0.91);
+            cairo_pattern_add_color_stop_rgba(fill, 1.0, 0.070, 0.084, 0.128, 0.94);
+        }
     }
     cairo_set_source(cr, fill);
     cairo_fill_preserve(cr);
@@ -391,8 +439,8 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
         cairo_clip_preserve(cr);
         cairo_pattern_t *spot = cairo_pattern_create_radial(cx + cw * 0.5, cy, 8.0,
                                                             cx + cw * 0.5, cy, cw * 0.65);
-        cairo_pattern_add_color_stop_rgba(spot, 0.0, 0.49, 0.81, 1.00, 0.16);
-        cairo_pattern_add_color_stop_rgba(spot, 1.0, 0.49, 0.81, 1.00, 0.0);
+        cairo_pattern_add_color_stop_rgba(spot, 0.0, ar1, ag1, ab1, 0.15);
+        cairo_pattern_add_color_stop_rgba(spot, 1.0, ar1, ag1, ab1, 0.0);
         cairo_set_source(cr, spot);
         cairo_paint(cr);
         cairo_pattern_destroy(spot);
@@ -402,23 +450,22 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
     /* Card border */
     if (is_sel) {
         cairo_pattern_t *brd = cairo_pattern_create_linear(cx, cy, cx + cw, cy + ch);
-        cairo_pattern_add_color_stop_rgba(brd, 0.0, 0.49, 0.81, 1.00, 0.98);
-        cairo_pattern_add_color_stop_rgba(brd, 0.5, 0.48, 0.64, 0.97, 0.98);
-        cairo_pattern_add_color_stop_rgba(brd, 1.0, 0.73, 0.60, 0.97, 0.98);
+        cairo_pattern_add_color_stop_rgba(brd, 0.0, ar1, ag1, ab1, 0.96);
+        cairo_pattern_add_color_stop_rgba(brd, 1.0, ar2, ag2, ab2, 0.96);
         cairo_set_source(cr, brd);
         cairo_set_line_width(cr, 2.0);
         cairo_stroke(cr);
         cairo_pattern_destroy(brd);
     } else if (is_hover) {
-        cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, 0.80);
+        cairo_set_source_rgba(cr, ar1, ag1, ab1, 0.78);
         cairo_set_line_width(cr, 1.6);
         cairo_stroke(cr);
     } else if (is_active) {
-        cairo_set_source_rgba(cr, 0.48, 0.64, 0.97, 0.65);
+        cairo_set_source_rgba(cr, ar2, ag2, ab2, 0.62);
         cairo_set_line_width(cr, 1.5);
         cairo_stroke(cr);
     } else {
-        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.11);
+        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.09);
         cairo_set_line_width(cr, 1.0);
         cairo_stroke(cr);
     }
@@ -426,7 +473,7 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
     /* Top inner specular edge */
     cairo_move_to(cr, cx + rad, cy + 1.2);
     cairo_line_to(cr, cx + cw - rad, cy + 1.2);
-    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, is_sel ? 0.28 : 0.11);
+    cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, is_sel ? 0.22 : 0.09);
     cairo_set_line_width(cr, 1.0);
     cairo_stroke(cr);
 
@@ -438,8 +485,8 @@ static gboolean on_draw_card(GtkWidget *w, cairo_t *cr, gpointer user_data) {
         double by = cy - 1.0;
         rounded_rect_path(cr, bx, by, bar_w, bar_h, 1.5);
         cairo_pattern_t *bar = cairo_pattern_create_linear(bx, by, bx + bar_w, by);
-        cairo_pattern_add_color_stop_rgb(bar, 0.0, 0.49, 0.81, 1.00);
-        cairo_pattern_add_color_stop_rgb(bar, 1.0, 0.73, 0.60, 0.97);
+        cairo_pattern_add_color_stop_rgb(bar, 0.0, ar1, ag1, ab1);
+        cairo_pattern_add_color_stop_rgb(bar, 1.0, ar2, ag2, ab2);
         cairo_set_source(cr, bar);
         cairo_fill(cr);
         cairo_pattern_destroy(bar);
@@ -473,8 +520,13 @@ static gboolean on_draw_preview(GtkWidget *w, cairo_t *cr, gpointer user_data) {
         cairo_stroke(cr);
     } else {
         cairo_pattern_t *pat = cairo_pattern_create_linear(0, 0, width, height);
-        cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.092, 0.112, 0.172);
-        cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.065, 0.078, 0.120);
+        if (g_sakura_theme) {
+            cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.086, 0.052, 0.112);
+            cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.058, 0.035, 0.078);
+        } else {
+            cairo_pattern_add_color_stop_rgb(pat, 0.0, 0.092, 0.112, 0.172);
+            cairo_pattern_add_color_stop_rgb(pat, 1.0, 0.065, 0.078, 0.120);
+        }
         cairo_set_source(cr, pat);
         cairo_paint(cr);
         cairo_pattern_destroy(pat);
@@ -483,8 +535,13 @@ static gboolean on_draw_preview(GtkWidget *w, cairo_t *cr, gpointer user_data) {
         double icx = width * 0.5;
         double icy = height * 0.5 - 12.0;
         cairo_pattern_t *halo = cairo_pattern_create_radial(icx, icy, 4.0, icx, icy, 56.0);
-        cairo_pattern_add_color_stop_rgba(halo, 0.0, 0.48, 0.64, 0.97, is_sel ? 0.28 : 0.16);
-        cairo_pattern_add_color_stop_rgba(halo, 1.0, 0.48, 0.64, 0.97, 0.0);
+        if (g_sakura_theme) {
+            cairo_pattern_add_color_stop_rgba(halo, 0.0, 1.00, 0.52, 0.72, is_sel ? 0.24 : 0.14);
+            cairo_pattern_add_color_stop_rgba(halo, 1.0, 1.00, 0.52, 0.72, 0.0);
+        } else {
+            cairo_pattern_add_color_stop_rgba(halo, 0.0, 0.48, 0.64, 0.97, is_sel ? 0.28 : 0.16);
+            cairo_pattern_add_color_stop_rgba(halo, 1.0, 0.48, 0.64, 0.97, 0.0);
+        }
         cairo_set_source(cr, halo);
         cairo_paint(cr);
         cairo_pattern_destroy(halo);
@@ -510,11 +567,14 @@ static gboolean on_draw_preview(GtkWidget *w, cairo_t *cr, gpointer user_data) {
             rounded_rect_path(cr, px, py, pw, ph, 11.0);
             cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, is_sel ? 0.13 : 0.08);
             cairo_fill_preserve(cr);
-            cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, is_sel ? 0.55 : 0.22);
+            if (g_sakura_theme)
+                cairo_set_source_rgba(cr, 1.00, 0.52, 0.72, is_sel ? 0.55 : 0.22);
+            else
+                cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, is_sel ? 0.55 : 0.22);
             cairo_set_line_width(cr, 1.0);
             cairo_stroke(cr);
 
-            cairo_set_source_rgba(cr, 0.84, 0.90, 0.98, 0.95);
+            cairo_set_source_rgba(cr, 0.92, 0.90, 0.96, 0.95);
             cairo_move_to(cr, px + (pw - ext.width) * 0.5 - ext.x_bearing,
                           py + (ph + ext.height) * 0.5);
             cairo_show_text(cr, pd->badge);
@@ -525,14 +585,22 @@ static gboolean on_draw_preview(GtkWidget *w, cairo_t *cr, gpointer user_data) {
     rounded_rect_path(cr, 0.5, 0.5, width - 1.0, height - 1.0, 9.0);
     if (is_sel) {
         cairo_pattern_t *pb = cairo_pattern_create_linear(0, 0, width, height);
-        cairo_pattern_add_color_stop_rgba(pb, 0.0, 0.49, 0.81, 1.00, 0.65);
-        cairo_pattern_add_color_stop_rgba(pb, 1.0, 0.73, 0.60, 0.97, 0.65);
+        if (g_sakura_theme) {
+            cairo_pattern_add_color_stop_rgba(pb, 0.0, 1.00, 0.52, 0.72, 0.65);
+            cairo_pattern_add_color_stop_rgba(pb, 1.0, 0.77, 0.61, 0.97, 0.65);
+        } else {
+            cairo_pattern_add_color_stop_rgba(pb, 0.0, 0.49, 0.81, 1.00, 0.65);
+            cairo_pattern_add_color_stop_rgba(pb, 1.0, 0.73, 0.60, 0.97, 0.65);
+        }
         cairo_set_source(cr, pb);
         cairo_set_line_width(cr, 1.4);
         cairo_stroke(cr);
         cairo_pattern_destroy(pb);
     } else if (is_hover) {
-        cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, 0.35);
+        if (g_sakura_theme)
+            cairo_set_source_rgba(cr, 1.00, 0.52, 0.72, 0.35);
+        else
+            cairo_set_source_rgba(cr, 0.49, 0.81, 1.00, 0.35);
         cairo_set_line_width(cr, 1.1);
         cairo_stroke(cr);
     } else {
@@ -963,8 +1031,41 @@ static gint compare_windows(gconstpointer a, gconstpointer b) {
     return g_strcmp0(wnck_window_get_name(wa), wnck_window_get_name(wb));
 }
 
+static void load_taskview_theme(void) {
+    const char *env = getenv("WINPAD_THEME");
+    if (env && (strcmp(env, "sakura") == 0 || strcmp(env, "Sakura") == 0)) {
+        g_sakura_theme = 1;
+        return;
+    }
+    const char *home = getenv("HOME");
+    if (!home) return;
+    char path[512];
+    snprintf(path, sizeof(path), "%s/.config/winpad-gestures.conf", home);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    char line[512];
+    while (fgets(line, sizeof(line), f)) {
+        char *hash = strchr(line, '#');
+        if (hash) *hash = '\0';
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        char *k = line;
+        char *v = eq + 1;
+        while (*k && isspace((unsigned char)*k)) k++;
+        char *ke = k + strlen(k);
+        while (ke > k && isspace((unsigned char)ke[-1])) *--ke = '\0';
+        while (*v && isspace((unsigned char)*v)) v++;
+        char *ve = v + strlen(v);
+        while (ve > v && isspace((unsigned char)ve[-1])) *--ve = '\0';
+        if (strcmp(k, "theme") == 0)
+            g_sakura_theme = (strcmp(v, "sakura") == 0 || strcmp(v, "Sakura") == 0) ? 1 : 0;
+    }
+    fclose(f);
+}
+
 static void apply_css(void) {
-    static const char *css =
+    static const char *css_fluent =
         ".tv-title       { color: #f8fafc; font-size: 22px; font-weight: 700; }\n"
         ".tv-sub         { color: #94a3b8; font-size: 12.5px; }\n"
         ".tv-hint        { color: #94a3b8; font-size: 12px; }\n"
@@ -1008,8 +1109,52 @@ static void apply_css(void) {
         ".tv-desk-name   { color: #f1f5f9; font-size: 13px; font-weight: 700; }\n"
         ".tv-desk-meta   { color: #94a3b8; font-size: 11px; }\n"
         ".tv-dot-more    { color: #94a3b8; font-size: 10px; font-weight: 700; }\n";
+    static const char *css_sakura =
+        ".tv-title       { color: #f4eef2; font-size: 22px; font-weight: 700; }\n"
+        ".tv-sub         { color: #9d91a3; font-size: 12.5px; }\n"
+        ".tv-hint        { color: #9d91a3; font-size: 12px; }\n"
+        ".tv-empty       { color: #e2d4de; font-size: 17px; font-weight: 600; }\n"
+        ".tv-filter-idle { background: rgba(255, 255, 255, 0.05); color: #9d91a3;\n"
+        "                  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 99px;\n"
+        "                  padding: 4px 13px; font-size: 11.5px; font-weight: 500; }\n"
+        ".tv-filter      { background: rgba(255, 133, 184, 0.20); color: #ffeaf4;\n"
+        "                  border: 1px solid rgba(255, 133, 184, 0.62); border-radius: 99px;\n"
+        "                  padding: 4px 13px; font-size: 12px; font-weight: 600;\n"
+        "                  box-shadow: 0 2px 10px rgba(255, 133, 184, 0.20); }\n"
+        ".tv-pill        { background: rgba(255, 255, 255, 0.06); color: #dfd2db;\n"
+        "                  border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 99px;\n"
+        "                  padding: 6px 15px; font-size: 12px; font-weight: 600; }\n"
+        ".tv-pill:hover  { background: rgba(255, 133, 184, 0.16); color: #ffffff;\n"
+        "                  border-color: rgba(255, 133, 184, 0.50); }\n"
+        ".tv-pill-on     { background: rgba(255, 133, 184, 0.20);\n"
+        "                  color: #ffffff; border-color: #ff85b8; }\n"
+        ".tv-card        { background: transparent; border: none; padding: 14px; }\n"
+        "flowboxchild    { outline-style: none; background: transparent; }\n"
+        ".tv-wtitle      { color: #f4eef2; font-size: 13px; font-weight: 600; }\n"
+        ".tv-active-pill { background: rgba(255, 133, 184, 0.18); color: #ff85b8;\n"
+        "                  border: 1px solid rgba(255, 133, 184, 0.42); border-radius: 99px;\n"
+        "                  padding: 1px 7px; font-size: 9.5px; font-weight: 700; }\n"
+        ".tv-badge       { background: rgba(255, 255, 255, 0.08); color: #c49bff;\n"
+        "                  border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; }\n"
+        ".tv-close       { color: #9d91a3; background: transparent; border: none;\n"
+        "                  border-radius: 8px; padding: 1px 6px; font-size: 14px; font-weight: bold; }\n"
+        ".tv-close:hover { background: rgba(255, 92, 138, 0.35); color: #ffffff; }\n"
+        ".tv-dock        { background: rgba(15, 9, 20, 0.84); border-radius: 16px;\n"
+        "                  border: 1px solid rgba(255, 255, 255, 0.09); padding: 12px 16px;\n"
+        "                  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }\n"
+        ".tv-desk-card   { background: linear-gradient(180deg, rgba(28, 17, 36, 0.92), rgba(20, 12, 26, 0.94));\n"
+        "                  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.09);\n"
+        "                  padding: 10px 16px; }\n"
+        ".tv-desk-card:hover { border-color: rgba(255, 133, 184, 0.65);\n"
+        "                  background: linear-gradient(180deg, rgba(36, 22, 46, 0.96), rgba(24, 15, 32, 0.97)); }\n"
+        ".tv-desk-active { border: 2px solid #ff85b8;\n"
+        "                  background: linear-gradient(180deg, rgba(44, 24, 54, 0.97), rgba(28, 16, 36, 0.98));\n"
+        "                  box-shadow: 0 0 16px rgba(255, 133, 184, 0.28); }\n"
+        ".tv-desk-name   { color: #f4eef2; font-size: 13px; font-weight: 700; }\n"
+        ".tv-desk-meta   { color: #9d91a3; font-size: 11px; }\n"
+        ".tv-dot-more    { color: #9d91a3; font-size: 10px; font-weight: 700; }\n";
     GtkCssProvider *prov = gtk_css_provider_new();
-    gtk_css_provider_load_from_data(prov, css, -1, NULL);
+    gtk_css_provider_load_from_data(prov, g_sakura_theme ? css_sakura : css_fluent, -1, NULL);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),
         GTK_STYLE_PROVIDER(prov), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_unref(prov);
@@ -1027,6 +1172,7 @@ int main(int argc, char **argv) {
         return 0;
 
     gtk_init(&argc, &argv);
+    load_taskview_theme();
     apply_css();
 
 #if defined(WNCK_CHECK_VERSION) && WNCK_CHECK_VERSION(43, 0, 0)

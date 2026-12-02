@@ -2,6 +2,11 @@
 
 All notable changes to `winpad-x11` are documented in this file.
 
+## [1.6.0] - 2026-12-02
+
+### Added
+- **Midnight Sakura Theme Support (`theme = fluent | sakura`):** Added lightweight native C palette switching in both the Cairo ARGB Fluent OSD (`winpad-gestures.c`) and Live Task View (`winpad-taskview.c` / `WINPAD_THEME=sakura`), defaulting to `fluent` with zero extra dependencies when pairing with [midnight-sakura-xfce](https://github.com/mudmini009/midnight-sakura-xfce).
+
 ## [1.5.0] - 2026-11-26
 
 ### Added

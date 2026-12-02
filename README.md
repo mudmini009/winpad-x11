@@ -244,6 +244,9 @@ four_finger_tap = play_pause
 
 # 3/4-finger Swipe Up command (can also swap for xfdashboard or rofi -show window)
 taskview_cmd = ~/.local/bin/winpad-taskview
+
+# Theme palette for Fluent OSD & Task View: fluent (default) | sakura (matches Midnight Sakura theme)
+# theme = fluent
 ```
 
 </details>
@@ -288,6 +291,8 @@ taskview_cmd = ~/.local/bin/winpad-taskview
 ---
 
 <div align="center">
+
+**Companion Theme:** Pairs natively (`theme = sakura`) with **[midnight-sakura-xfce](https://github.com/mudmini009/midnight-sakura-xfce)**!
 
 **[Changelog](CHANGELOG.md)** &nbsp;•&nbsp; **[Report a Bug](.github/ISSUE_TEMPLATE/bug_report.md)** &nbsp;•&nbsp; **[Request a Feature](.github/ISSUE_TEMPLATE/feature_request.md)** &nbsp;•&nbsp; **[MIT License](LICENSE)** 
 

@@ -76,11 +76,17 @@ typedef enum {
     FOUR_TAP_SUPER = 5
 } FourTapMode;
 
+typedef enum {
+    THEME_FLUENT = 0,
+    THEME_SAKURA = 1
+} ThemeMode;
+
 typedef struct {
     char device[512];
     char taskview_cmd[512];
     char three_tap_cmd[512];
     char four_tap_cmd[512];
+    ThemeMode theme;
     TwoFingerMode two_f_mode;
     double two_f_min_mm;
     long two_f_max_ms;
@@ -353,6 +359,7 @@ static void load_config(void) {
     g_cfg.edge_drag_slide = 1;
     g_cfg.edge_drag_margin_mm = 6.0;
     g_cfg.edge_drag_speed = 460.0;
+    g_cfg.theme = THEME_FLUENT;
 
     load_xfwm4_cycle_prefs();
 
@@ -377,6 +384,9 @@ static void load_config(void) {
 
         if (strcmp(k, "device") == 0) {
             snprintf(g_cfg.device, sizeof(g_cfg.device), "%s", v);
+        } else if (strcmp(k, "theme") == 0) {
+            g_cfg.theme = (strcmp(v, "sakura") == 0 || strcmp(v, "Sakura") == 0)
+                              ? THEME_SAKURA : THEME_FLUENT;
         } else if (strcmp(k, "taskview_cmd") == 0) {
             expand_home(v, g_cfg.taskview_cmd, sizeof(g_cfg.taskview_cmd));
         } else if (strcmp(k, "two_finger_swipe") == 0) {
@@ -726,21 +736,33 @@ static void render_osd_frame(long tnow) {
         cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
     }
 
+    int sakura = (g_cfg.theme == THEME_SAKURA);
     double radius = g_osd_argb ? 20.0 : 0.0;
     rounded_rect(cr, 1.0, 1.0, OSD_W - 2.0, OSD_H - 2.0, radius);
     cairo_pattern_t *bg = cairo_pattern_create_linear(0, 0, OSD_W, OSD_H);
-    cairo_pattern_add_color_stop_rgba(bg, 0.0, 0.078, 0.098, 0.155, 0.94 * alpha);
-    cairo_pattern_add_color_stop_rgba(bg, 1.0, 0.055, 0.068, 0.115, 0.96 * alpha);
+    if (sakura) {
+        cairo_pattern_add_color_stop_rgba(bg, 0.0, 0.055, 0.035, 0.072, 0.95 * alpha);
+        cairo_pattern_add_color_stop_rgba(bg, 1.0, 0.043, 0.025, 0.058, 0.97 * alpha);
+    } else {
+        cairo_pattern_add_color_stop_rgba(bg, 0.0, 0.078, 0.098, 0.155, 0.94 * alpha);
+        cairo_pattern_add_color_stop_rgba(bg, 1.0, 0.055, 0.068, 0.115, 0.96 * alpha);
+    }
     cairo_set_source(cr, bg);
     cairo_fill_preserve(cr);
     cairo_pattern_destroy(bg);
 
     cairo_pattern_t *brd = cairo_pattern_create_linear(0, 0, OSD_W, 0);
-    cairo_pattern_add_color_stop_rgba(brd, 0.0, 0.49, 0.81, 1.0, 0.50 * alpha);
-    cairo_pattern_add_color_stop_rgba(brd, 0.5, 0.48, 0.64, 0.97, 0.58 * alpha);
-    cairo_pattern_add_color_stop_rgba(brd, 1.0, 0.73, 0.60, 0.97, 0.50 * alpha);
+    if (sakura) {
+        cairo_pattern_add_color_stop_rgba(brd, 0.0, 1.00, 0.52, 0.72, 0.36 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 0.5, 0.96, 0.70, 0.85, 0.24 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 1.0, 0.77, 0.61, 0.97, 0.34 * alpha);
+    } else {
+        cairo_pattern_add_color_stop_rgba(brd, 0.0, 0.49, 0.81, 1.0, 0.50 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 0.5, 0.48, 0.64, 0.97, 0.58 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 1.0, 0.73, 0.60, 0.97, 0.50 * alpha);
+    }
     cairo_set_source(cr, brd);
-    cairo_set_line_width(cr, 1.4);
+    cairo_set_line_width(cr, 1.3);
     cairo_stroke(cr);
     cairo_pattern_destroy(brd);
 
@@ -758,13 +780,19 @@ static void render_osd_frame(long tnow) {
     double hdr_w = te.x_advance + 6.0 + se.x_advance;
     double hx = (OSD_W - hdr_w) * 0.5;
     cairo_set_font_size(cr, 14.5);
-    cairo_set_source_rgba(cr, 0.96, 0.97, 1.0, alpha);
+    if (sakura)
+        cairo_set_source_rgba(cr, 0.96, 0.93, 0.95, alpha);
+    else
+        cairo_set_source_rgba(cr, 0.96, 0.97, 1.0, alpha);
     cairo_move_to(cr, hx, 26.0);
     cairo_show_text(cr, title);
 
     cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
     cairo_set_font_size(cr, 12.0);
-    cairo_set_source_rgba(cr, 0.62, 0.70, 0.84, 0.90 * alpha);
+    if (sakura)
+        cairo_set_source_rgba(cr, 0.68, 0.60, 0.72, 0.90 * alpha);
+    else
+        cairo_set_source_rgba(cr, 0.62, 0.70, 0.84, 0.90 * alpha);
     cairo_move_to(cr, hx + te.x_advance + 6.0, 26.0);
     cairo_show_text(cr, sub);
 
@@ -793,7 +821,10 @@ static void render_osd_frame(long tnow) {
         cairo_set_font_size(cr, 11.5);
         cairo_text_extents_t ne;
         cairo_text_extents(cr, nbuf, &ne);
-        cairo_set_source_rgba(cr, 0.85, 0.90, 1.0, (i == clamped_target ? 0.98 : 0.45) * alpha);
+        if (sakura)
+            cairo_set_source_rgba(cr, 0.96, 0.92, 0.95, (i == clamped_target ? 0.98 : 0.45) * alpha);
+        else
+            cairo_set_source_rgba(cr, 0.85, 0.90, 1.0, (i == clamped_target ? 0.98 : 0.45) * alpha);
         cairo_move_to(cr, tx + (tile_w - ne.width) * 0.5 - ne.x_bearing,
                       sy + (tile_h + ne.height) * 0.5);
         cairo_show_text(cr, nbuf);
@@ -802,15 +833,25 @@ static void render_osd_frame(long tnow) {
     double sel_x = sx + g_osd_anim_pos * (tile_w + gap);
     rounded_rect(cr, sel_x, sy, tile_w, tile_h, 7.0);
     cairo_pattern_t *sel_fill = cairo_pattern_create_linear(sel_x, sy, sel_x + tile_w, sy + tile_h);
-    cairo_pattern_add_color_stop_rgba(sel_fill, 0.0, 0.49, 0.81, 1.0, 0.22 * alpha);
-    cairo_pattern_add_color_stop_rgba(sel_fill, 1.0, 0.73, 0.60, 0.97, 0.22 * alpha);
+    if (sakura) {
+        cairo_pattern_add_color_stop_rgba(sel_fill, 0.0, 1.00, 0.52, 0.72, 0.22 * alpha);
+        cairo_pattern_add_color_stop_rgba(sel_fill, 1.0, 0.77, 0.61, 0.97, 0.18 * alpha);
+    } else {
+        cairo_pattern_add_color_stop_rgba(sel_fill, 0.0, 0.49, 0.81, 1.0, 0.22 * alpha);
+        cairo_pattern_add_color_stop_rgba(sel_fill, 1.0, 0.73, 0.60, 0.97, 0.22 * alpha);
+    }
     cairo_set_source(cr, sel_fill);
     cairo_fill_preserve(cr);
     cairo_pattern_destroy(sel_fill);
 
     cairo_pattern_t *sel_brd = cairo_pattern_create_linear(sel_x, sy, sel_x + tile_w, sy);
-    cairo_pattern_add_color_stop_rgba(sel_brd, 0.0, 0.49, 0.81, 1.0, 0.95 * alpha);
-    cairo_pattern_add_color_stop_rgba(sel_brd, 1.0, 0.73, 0.60, 0.97, 0.95 * alpha);
+    if (sakura) {
+        cairo_pattern_add_color_stop_rgba(sel_brd, 0.0, 1.00, 0.52, 0.72, 0.92 * alpha);
+        cairo_pattern_add_color_stop_rgba(sel_brd, 1.0, 0.77, 0.61, 0.97, 0.92 * alpha);
+    } else {
+        cairo_pattern_add_color_stop_rgba(sel_brd, 0.0, 0.49, 0.81, 1.0, 0.95 * alpha);
+        cairo_pattern_add_color_stop_rgba(sel_brd, 1.0, 0.73, 0.60, 0.97, 0.95 * alpha);
+    }
     cairo_set_source(cr, sel_brd);
     cairo_set_line_width(cr, 2.0);
     cairo_stroke(cr);
