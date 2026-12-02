@@ -145,6 +145,7 @@ static int g_alt_tab_idx = 0;
 static int g_alt_tab_count = 0;
 static int g_xfwm_cycle_workspaces = 0;
 static int g_xfwm_cycle_minimized = 1;
+static int g_use_arrow_alttab = 0;
 static char g_tp_name_muted[256] = {0};
 
 /* Animated Fluent Desktop OSD state */
@@ -661,6 +662,37 @@ static void init_x11_state(void) {
     g_atom_wm_type_dialog   = XInternAtom(g_dpy, "_NET_WM_WINDOW_TYPE_DIALOG", False);
     g_atom_wm_type_notif    = XInternAtom(g_dpy, "_NET_WM_WINDOW_TYPE_NOTIFICATION", False);
 
+    /* On Xfwm4 / sakura-alttab, Left/Right arrows lock cleanly at first/last window
+     * and avoid sending Alt+Shift (ISO_Next_Group on multi-layout keymaps). */
+    Atom a_supp = XInternAtom(g_dpy, "_NET_SUPPORTING_WM_CHECK", False);
+    Atom a_wm_name = XInternAtom(g_dpy, "_NET_WM_NAME", False);
+    Atom a_utf8 = XInternAtom(g_dpy, "UTF8_STRING", False);
+    if (a_supp != None && a_wm_name != None) {
+        Atom atype;
+        int afmt;
+        unsigned long nitems = 0, after = 0;
+        unsigned char *wdata = NULL;
+        if (XGetWindowProperty(g_dpy, g_root, a_supp, 0, 1, False, XA_WINDOW,
+                               &atype, &afmt, &nitems, &after, &wdata) == Success) {
+            if (wdata && nitems >= 1 && afmt == 32) {
+                Window wm_win = *(Window *)wdata;
+                unsigned char *ndata = NULL;
+                Atom ntype;
+                int nfmt;
+                unsigned long nn = 0, na = 0;
+                if (wm_win != None &&
+                    XGetWindowProperty(g_dpy, wm_win, a_wm_name, 0, 64, False,
+                                       a_utf8 ? a_utf8 : AnyPropertyType,
+                                       &ntype, &nfmt, &nn, &na, &ndata) == Success) {
+                    if (ndata && strstr((const char *)ndata, "Xfwm4") != NULL)
+                        g_use_arrow_alttab = 1;
+                    if (ndata) XFree(ndata);
+                }
+            }
+            if (wdata) XFree(wdata);
+        }
+    }
+
     init_osd_window();
 }
 
@@ -962,6 +994,13 @@ static void send_tab_with_alt_held(void) {
     XFlush(g_dpy);
 }
 
+static void send_key_with_alt_held(KeyCode kc) {
+    if (!g_dpy || !kc) return;
+    XTestFakeKeyEvent(g_dpy, kc, True, CurrentTime);
+    XTestFakeKeyEvent(g_dpy, kc, False, CurrentTime);
+    XFlush(g_dpy);
+}
+
 static void send_alt_tab_once(int dir_right) {
     if (!g_dpy || !g_kc_alt || !g_kc_tab) return;
     int forward = g_cfg.three_h_invert ? !dir_right : dir_right;
@@ -1129,12 +1168,18 @@ static void step_alt_tab(int delta) {
     if (delta > 0) {
         if (g_alt_tab_count < 0 || g_alt_tab_idx + 1 < g_alt_tab_count) {
             g_alt_tab_idx++;
-            send_tab_with_alt_held();
+            if (g_use_arrow_alttab && g_kc_right)
+                send_key_with_alt_held(g_kc_right);
+            else
+                send_tab_with_alt_held();
         }
     } else if (delta < 0) {
         if (g_alt_tab_count < 0 || g_alt_tab_idx > 0) {
             if (g_alt_tab_idx > 0) g_alt_tab_idx--;
-            send_shift_tab_with_alt_held();
+            if (g_use_arrow_alttab && g_kc_left)
+                send_key_with_alt_held(g_kc_left);
+            else
+                send_shift_tab_with_alt_held();
         }
     }
 }
@@ -1422,8 +1467,14 @@ static void evaluate_three_finger_gesture(double res_x, double res_y, double acc
             } else {
                 /* Left swipe from index 0: open switcher clamped at first window (no wrap to last) */
                 send_tab_with_alt_held();
-                if (active_in_list && g_alt_tab_count != 1)
-                    send_shift_tab_with_alt_held();
+                if (active_in_list && g_alt_tab_count != 1) {
+                    if (g_use_arrow_alttab && g_kc_left) {
+                        usleep(6000);
+                        send_key_with_alt_held(g_kc_left);
+                    } else {
+                        send_shift_tab_with_alt_held();
+                    }
+                }
             }
             *step_anchor_x = accum_x;
         } else {
@@ -1940,13 +1991,20 @@ int main(int argc, char **argv) {
                     else if (mode_fingers == 3) {
                         if (g_alt_held) {
                             double step_dx_mm = (accum_x - step_anchor_x) / res_x;
-                            if (step_dx_mm >= g_cfg.three_h_step_mm) {
+                            int steps = 0;
+                            while (step_dx_mm >= g_cfg.three_h_step_mm && steps < 4) {
                                 step_alt_tab(g_cfg.three_h_invert ? -1 : 1);
-                                step_anchor_x = accum_x;
-                            } else if (step_dx_mm <= -g_cfg.three_h_step_mm) {
-                                step_alt_tab(g_cfg.three_h_invert ? 1 : -1);
-                                step_anchor_x = accum_x;
+                                step_anchor_x += g_cfg.three_h_step_mm * res_x;
+                                step_dx_mm = (accum_x - step_anchor_x) / res_x;
+                                steps++;
                             }
+                            while (step_dx_mm <= -g_cfg.three_h_step_mm && steps < 4) {
+                                step_alt_tab(g_cfg.three_h_invert ? 1 : -1);
+                                step_anchor_x -= g_cfg.three_h_step_mm * res_x;
+                                step_dx_mm = (accum_x - step_anchor_x) / res_x;
+                                steps++;
+                            }
+                            if (steps > 0) step_anchor_x = accum_x;
                         } else if (three_tv_scrub) {
                             double step_dx_mm = (accum_x - step_anchor_x) / res_x;
                             if (step_dx_mm >= g_cfg.three_h_step_mm) {
