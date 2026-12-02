@@ -31,14 +31,15 @@
 #define WINPAD_VERSION "1.5.0"
 #define MAX_SLOTS 16
 #define ALT_WATCHDOG_MS 15000L
-#define THREE_F_SETTLE_MS 22L
+#define THREE_F_SETTLE_MS 24L
 #define LANDING_MERGE_MS 55L
 #define DROP_HYSTERESIS_MS 45L
+#define DROP_ALT_HYSTERESIS_MS 85L
 #define OSD_DURATION_MS 820L
 #define OSD_FADE_MS 140L
 #define OSD_FRAME_MS 15L
-#define OSD_W 320
-#define OSD_H 84
+#define OSD_W 344
+#define OSD_H 88
 #define BITS_PER_LONG (8 * sizeof(unsigned long))
 #define NBITS(x) ((((x) - 1) / BITS_PER_LONG) + 1)
 #define TEST_BIT(bit, arr) (((arr)[(bit) / BITS_PER_LONG] >> ((bit) % BITS_PER_LONG)) & 1UL)
@@ -342,9 +343,9 @@ static void load_config(void) {
     g_cfg.two_f_max_ms = 360;
     g_cfg.three_h_mode = THREE_H_SCRUB;
     g_cfg.three_h_invert = 0;
-    g_cfg.three_h_thresh_mm = 6.5;
-    g_cfg.three_h_step_mm = 11.5;
-    g_cfg.three_v_thresh_mm = 7.5;
+    g_cfg.three_h_thresh_mm = 8.0;
+    g_cfg.three_h_step_mm = 15.5;
+    g_cfg.three_v_thresh_mm = 8.0;
     g_cfg.three_tap_mode = THREE_TAP_SUPER;
     g_cfg.three_tap_max_ms = 260;
     g_cfg.three_tap_max_mm = 3.5;
@@ -698,6 +699,26 @@ static void rounded_rect(cairo_t *cr, double x, double y, double w, double h, do
     cairo_close_path(cr);
 }
 
+static const char *pick_osd_font(cairo_t *cr) {
+    static const char *cached = NULL;
+    if (cached) return cached;
+    static const char *candidates[] = {
+        "Poppins", "Noto Sans", "Ubuntu", "DejaVu Sans", "Liberation Sans", "Sans"
+    };
+    for (size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++) {
+        cairo_select_font_face(cr, candidates[i], CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+        cairo_set_font_size(cr, 14.0);
+        cairo_text_extents_t te;
+        cairo_text_extents(cr, "Workspace", &te);
+        if (te.width > 30.0) {
+            cached = candidates[i];
+            return cached;
+        }
+    }
+    cached = "Sans";
+    return cached;
+}
+
 static void render_osd_frame(long tnow) {
     if (g_osd_win == None || !g_dpy || !g_osd_visible || !g_osd_xsurf || !g_osd_back) return;
 
@@ -766,45 +787,47 @@ static void render_osd_frame(long tnow) {
     cairo_stroke(cr);
     cairo_pattern_destroy(brd);
 
+    const char *font_fam = pick_osd_font(cr);
     char title[32], sub[16];
-    snprintf(title, sizeof(title), "Desktop %ld", g_osd_target_idx + 1);
-    snprintf(sub, sizeof(sub), "/ %ld", g_osd_total);
+    snprintf(title, sizeof(title), "Workspace %ld", g_osd_target_idx + 1);
+    snprintf(sub, sizeof(sub), "of %ld", g_osd_total);
 
-    cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-    cairo_set_font_size(cr, 14.5);
+    cairo_select_font_face(cr, font_fam, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 14.0);
     cairo_text_extents_t te, se;
     cairo_text_extents(cr, title, &te);
     cairo_set_font_size(cr, 12.0);
     cairo_text_extents(cr, sub, &se);
 
-    double hdr_w = te.x_advance + 6.0 + se.x_advance;
+    double hdr_w = te.x_advance + 7.0 + se.x_advance;
     double hx = (OSD_W - hdr_w) * 0.5;
-    cairo_set_font_size(cr, 14.5);
+    cairo_select_font_face(cr, font_fam, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+    cairo_set_font_size(cr, 14.0);
     if (sakura)
-        cairo_set_source_rgba(cr, 0.96, 0.93, 0.95, alpha);
+        cairo_set_source_rgba(cr, 0.96, 0.94, 0.96, alpha);
     else
         cairo_set_source_rgba(cr, 0.96, 0.97, 1.0, alpha);
-    cairo_move_to(cr, hx, 26.0);
+    cairo_move_to(cr, hx, 27.0);
     cairo_show_text(cr, title);
 
-    cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+    cairo_select_font_face(cr, font_fam, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
     cairo_set_font_size(cr, 12.0);
     if (sakura)
-        cairo_set_source_rgba(cr, 0.68, 0.60, 0.72, 0.90 * alpha);
+        cairo_set_source_rgba(cr, 0.68, 0.62, 0.72, 0.92 * alpha);
     else
         cairo_set_source_rgba(cr, 0.62, 0.70, 0.84, 0.90 * alpha);
-    cairo_move_to(cr, hx + te.x_advance + 6.0, 26.0);
+    cairo_move_to(cr, hx + te.x_advance + 7.0, 27.0);
     cairo_show_text(cr, sub);
 
     /* Auto-fit tile width up to 8 desktops so indicator never overflows OSD_W */
     double gap = tiles > 5 ? 6.0 : 10.0;
-    double max_row = OSD_W - 36.0;
+    double max_row = OSD_W - 38.0;
     double tile_w = (max_row - (tiles - 1) * gap) / (double)tiles;
-    if (tile_w > 54.0) tile_w = 54.0;
+    if (tile_w > 56.0) tile_w = 56.0;
     double tile_h = 28.0;
     double row_w = tiles * tile_w + (tiles - 1) * gap;
     double sx = (OSD_W - row_w) * 0.5;
-    double sy = 39.0;
+    double sy = 42.0;
 
     for (int i = 0; i < tiles; i++) {
         double tx = sx + i * (tile_w + gap);
@@ -817,12 +840,12 @@ static void render_osd_frame(long tnow) {
 
         char nbuf[8];
         snprintf(nbuf, sizeof(nbuf), "%d", i + 1);
-        cairo_select_font_face(cr, "Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-        cairo_set_font_size(cr, 11.5);
+        cairo_select_font_face(cr, font_fam, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
+        cairo_set_font_size(cr, 12.0);
         cairo_text_extents_t ne;
         cairo_text_extents(cr, nbuf, &ne);
         if (sakura)
-            cairo_set_source_rgba(cr, 0.96, 0.92, 0.95, (i == clamped_target ? 0.98 : 0.45) * alpha);
+            cairo_set_source_rgba(cr, 0.98, 0.95, 0.97, (i == clamped_target ? 0.98 : 0.48) * alpha);
         else
             cairo_set_source_rgba(cr, 0.85, 0.90, 1.0, (i == clamped_target ? 0.98 : 0.45) * alpha);
         cairo_move_to(cr, tx + (tile_w - ne.width) * 0.5 - ne.x_bearing,
@@ -1609,7 +1632,8 @@ int main(int argc, char **argv) {
                     if (gesture_fired || g_alt_held || three_tv_scrub)
                         any_multi_gesture = 1;
                 }
-                if (drop_pending_since > 0 && (tnow - drop_pending_since) >= DROP_HYSTERESIS_MS) {
+                long drop_wait = g_alt_held ? DROP_ALT_HYSTERESIS_MS : DROP_HYSTERESIS_MS;
+                if (drop_pending_since > 0 && (tnow - drop_pending_since) >= drop_wait) {
                     release_alt_if_held();
                     drop_pending_since = 0;
                     if (mode_fingers > 2) mode_fingers = 2;
@@ -1798,9 +1822,10 @@ int main(int argc, char **argv) {
                         gesture_start_ms = tnow;
                     } else if (fingers < mode_fingers) {
                         if (mode_fingers >= 3) {
+                            long drop_wait = g_alt_held ? DROP_ALT_HYSTERESIS_MS : DROP_HYSTERESIS_MS;
                             if (drop_pending_since == 0) {
                                 drop_pending_since = tnow;
-                            } else if ((tnow - drop_pending_since) >= DROP_HYSTERESIS_MS) {
+                            } else if ((tnow - drop_pending_since) >= drop_wait) {
                                 if (g_alt_held && fingers < 3)
                                     release_alt_if_held();
                                 mode_fingers = fingers;

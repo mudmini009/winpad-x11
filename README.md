@@ -224,9 +224,9 @@ two_finger_swipe_max_ms = 360
 # 3-finger horizontal swipe: alt_tab_scrub | alt_tab_once | off
 three_finger_horiz = alt_tab_scrub
 three_finger_direction = direct
-three_finger_thresh_mm = 6.5
-three_finger_step_mm = 11.5
-three_finger_v_thresh_mm = 7.5
+three_finger_thresh_mm = 8.0
+three_finger_step_mm = 15.5
+three_finger_v_thresh_mm = 8.0
 
 # 3-finger tap: super (Windows 11 Search / Whisker Menu) | off (Linux Middle Click)
 three_finger_tap = super
