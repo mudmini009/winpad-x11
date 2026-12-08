@@ -6,9 +6,10 @@
 
 [![Build Check](https://github.com/mudmini009/winpad-x11/actions/workflows/ci.yml/badge.svg)](https://github.com/mudmini009/winpad-x11/actions/workflows/ci.yml)
 [![Language](https://img.shields.io/badge/language-C11-555555?style=for-the-badge&logo=c&logoColor=white)](src/)
-[![Platform](https://img.shields.io/badge/X11-XFCE%20%7C%20EWMH-7aa2f7?style=for-the-badge&logo=linux&logoColor=white)](#requirements)
-[![Footprint](https://img.shields.io/badge/daemon%20RAM-~5%20MB-9ece6a?style=for-the-badge)](#measured-footprint)
-[![Idle CPU](https://img.shields.io/badge/idle%20CPU-0.0%25-7dcfff?style=for-the-badge)](#measured-footprint)
+[![Platform](https://img.shields.io/badge/X11-XFCE%20%7C%20EWMH-ff85b8?style=for-the-badge&logo=linux&logoColor=white)](#requirements)
+[![Theme](https://img.shields.io/badge/Theme-Sakura%20%7C%20Fluent-ffb3d9?style=for-the-badge)](#%EF%B8%8F-configuration)
+[![Footprint](https://img.shields.io/badge/daemon%20RAM-~5%20MB-c49bff?style=for-the-badge)](#measured-footprint)
+[![Idle CPU](https://img.shields.io/badge/idle%20CPU-0.0%25-9ece6a?style=for-the-badge)](#measured-footprint)
 [![License](https://img.shields.io/badge/license-MIT-bb9af7?style=for-the-badge)](LICENSE)
 
 <h3>Genuine Windows 10/11 Precision Touchpad ergonomics &amp; Live Task View for Linux X11 / XFCE — written in pure C with zero runtime bloat.</h3>
@@ -24,7 +25,7 @@
 <td width="50%" valign="top">
 
 ### ⚡ Pure C, Zero Bloat
-- **`43 KB` daemon** (~4.9 MB RSS, **0.0% idle CPU**)
+- **`59 KB` daemon** (~5.1 MB RSS, **0.0% idle CPU**)
 - Zero `xdotool`, Python, or Ruby runtime dependencies
 - Direct kernel `evdev` reader works even on older X11 `libinput`
 - Instant `udev` `uaccess` permission — **no reboot or logout**
@@ -131,6 +132,18 @@ Swipe up with **3 or 4 fingers** to open **`winpad-taskview`** — featuring **r
 <img src="assets/osd-preview.svg" alt="Fluent Desktop OSD preview" width="100%" />
 </div>
 
+### 🎨 Dual Theme Support (`sakura` & `fluent`)
+
+Switch between the Windows 11 Slate default (`theme = fluent`) and the **Midnight Sakura Pink** palette (`theme = sakura`, matching **[midnight-sakura-xfce](https://github.com/mudmini009/midnight-sakura-xfce)**) in `~/.config/winpad-gestures.conf` and reload live with `killall -HUP winpad-gestures`:
+
+| Role | `sakura` Hex | `fluent` Hex | Usage |
+|---|---|---|---|
+| **Base Surface** | `#0d0911` | `#0b0f17` | Task View backdrop, OSD pill & Virtual Desktop dock |
+| **Elevated Card** | `#150f1c` | `#141a28` | Window cards, desktop tiles & fallback preview frames |
+| **Primary Accent** | `#ff85b8` | `#7dcfff` | Active window aura, sliding OSD selector & desktop border |
+| **Secondary Accent** | `#c49bff` | `#bb9af7` | Gradient highlights, badges & subtle ambient glow |
+| **Typography** | `#f8dfe9` | `#f8fafc` | Crisp dark-room headers, titles & active labels |
+
 <details>
 <summary><strong>Task View keyboard, mouse &amp; gesture controls</strong></summary>
 
@@ -155,8 +168,8 @@ Baseline measured on Ubuntu 22.04 / Xubuntu (`x86_64`, compiled with `gcc -O2 -f
 
 | Component | Binary Size | Memory (RSS) | Idle CPU |
 |---|---:|---:|---:|
-| `winpad-gestures` (background daemon) | **43 KB** | **~4.9 MB (`5052 KB`)** | **0.0%** (`poll()`) |
-| `winpad-taskview` (on-demand Task View) | **47 KB** | **0 MB idle** (exits on close) | **0.0%** |
+| `winpad-gestures` (background daemon) | **59 KB** | **~5.1 MB (`5188 KB`)** | **0.0%** (`poll()`) |
+| `winpad-taskview` (on-demand Task View) | **71 KB** | **0 MB idle** (exits on close) | **0.0%** |
 
 ---
 

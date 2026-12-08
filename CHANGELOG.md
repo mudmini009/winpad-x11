@@ -2,10 +2,12 @@
 
 All notable changes to `winpad-x11` are documented in this file.
 
-## [1.6.0] - 2026-12-02
+## [1.6.0] - 2026-12-08
 
-### Added
-- **Midnight Sakura Theme Support (`theme = fluent | sakura`):** Added lightweight native C palette switching in both the Cairo ARGB Fluent OSD (`winpad-gestures.c`) and Live Task View (`winpad-taskview.c` / `WINPAD_THEME=sakura`), defaulting to `fluent` with zero extra dependencies when pairing with [midnight-sakura-xfce](https://github.com/mudmini009/midnight-sakura-xfce).
+### Added & Improved
+- **Midnight Sakura Pink Theme (`theme = sakura | fluent`):** Native C palette switching in both the Cairo ARGB Workspace OSD (`winpad-gestures.c`) and Live Task View (`winpad-taskview.c` / `WINPAD_THEME=sakura`), refined to match [midnight-sakura-xfce](https://github.com/mudmini009/midnight-sakura-xfce) (`#0d0911` Obsidian Plum, `#150f1c` Elevated Surface, `#ff85b8` Sakura Pink, `#ffb3d9` Soft Blossom, `#c49bff` Twilight Lavender, `#f8dfe9` Soft Blossom Text).
+- **Updated Docs & Sakura SVG Artwork:** Refreshed `assets/banner.svg`, `assets/gestures.svg`, `assets/osd-preview.svg`, `assets/taskview-preview.svg`, and `README.md` with the dual-theme palette table and updated footprint stats.
+- **OSD & Alt+Tab Polish:** Added `cairo_surface_flush` before `XFlush`, Latin OSD font fallback, Workspace header clarity, and strict corner locking on fast 3-finger `Alt+Tab` swipes.
 
 ## [1.5.0] - 2026-11-26
 

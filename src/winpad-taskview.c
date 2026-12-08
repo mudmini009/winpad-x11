@@ -141,9 +141,9 @@ static void ensure_bg_cache(int width, int height) {
 
     cairo_pattern_t *base = cairo_pattern_create_linear(0, 0, width, height);
     if (g_sakura_theme) {
-        cairo_pattern_add_color_stop_rgba(base, 0.0, 0.047, 0.028, 0.064, 0.92);
-        cairo_pattern_add_color_stop_rgba(base, 0.5, 0.059, 0.036, 0.078, 0.90);
-        cairo_pattern_add_color_stop_rgba(base, 1.0, 0.038, 0.022, 0.052, 0.94);
+        cairo_pattern_add_color_stop_rgba(base, 0.0, 0.051, 0.035, 0.067, 0.92);
+        cairo_pattern_add_color_stop_rgba(base, 0.5, 0.070, 0.047, 0.094, 0.90);
+        cairo_pattern_add_color_stop_rgba(base, 1.0, 0.043, 0.028, 0.058, 0.94);
     } else {
         cairo_pattern_add_color_stop_rgba(base, 0.0, 0.042, 0.052, 0.084, 0.90);
         cairo_pattern_add_color_stop_rgba(base, 0.5, 0.058, 0.070, 0.112, 0.89);
@@ -159,8 +159,8 @@ static void ensure_bg_cache(int width, int height) {
     cairo_pattern_t *g1 = cairo_pattern_create_radial(width * 0.18, height * 0.16, 10.0,
                                                       width * 0.18, height * 0.16, r1);
     if (g_sakura_theme) {
-        cairo_pattern_add_color_stop_rgba(g1, 0.0, 1.00, 0.52, 0.72, 0.10);
-        cairo_pattern_add_color_stop_rgba(g1, 1.0, 1.00, 0.52, 0.72, 0.0);
+        cairo_pattern_add_color_stop_rgba(g1, 0.0, 1.00, 0.522, 0.722, 0.13);
+        cairo_pattern_add_color_stop_rgba(g1, 1.0, 1.00, 0.522, 0.722, 0.0);
     } else {
         cairo_pattern_add_color_stop_rgba(g1, 0.0, 0.48, 0.64, 0.97, 0.13);
         cairo_pattern_add_color_stop_rgba(g1, 1.0, 0.48, 0.64, 0.97, 0.0);
@@ -1110,49 +1110,49 @@ static void apply_css(void) {
         ".tv-desk-meta   { color: #94a3b8; font-size: 11px; }\n"
         ".tv-dot-more    { color: #94a3b8; font-size: 10px; font-weight: 700; }\n";
     static const char *css_sakura =
-        ".tv-title       { color: #f4eef2; font-size: 22px; font-weight: 700; }\n"
-        ".tv-sub         { color: #9d91a3; font-size: 12.5px; }\n"
-        ".tv-hint        { color: #9d91a3; font-size: 12px; }\n"
-        ".tv-empty       { color: #e2d4de; font-size: 17px; font-weight: 600; }\n"
-        ".tv-filter-idle { background: rgba(255, 255, 255, 0.05); color: #9d91a3;\n"
-        "                  border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 99px;\n"
+        ".tv-title       { color: #f8dfe9; font-size: 22px; font-weight: 700; }\n"
+        ".tv-sub         { color: #b8a8c2; font-size: 12.5px; }\n"
+        ".tv-hint        { color: #b8a8c2; font-size: 12px; }\n"
+        ".tv-empty       { color: #f0d7e6; font-size: 17px; font-weight: 600; }\n"
+        ".tv-filter-idle { background: rgba(255, 224, 240, 0.05); color: #b8a8c2;\n"
+        "                  border: 1px solid rgba(255, 190, 222, 0.11); border-radius: 99px;\n"
         "                  padding: 4px 13px; font-size: 11.5px; font-weight: 500; }\n"
-        ".tv-filter      { background: rgba(255, 133, 184, 0.20); color: #ffeaf4;\n"
-        "                  border: 1px solid rgba(255, 133, 184, 0.62); border-radius: 99px;\n"
+        ".tv-filter      { background: rgba(255, 133, 184, 0.22); color: #ffeaf4;\n"
+        "                  border: 1px solid rgba(255, 133, 184, 0.68); border-radius: 99px;\n"
         "                  padding: 4px 13px; font-size: 12px; font-weight: 600;\n"
-        "                  box-shadow: 0 2px 10px rgba(255, 133, 184, 0.20); }\n"
-        ".tv-pill        { background: rgba(255, 255, 255, 0.06); color: #dfd2db;\n"
-        "                  border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 99px;\n"
+        "                  box-shadow: 0 2px 10px rgba(255, 133, 184, 0.24); }\n"
+        ".tv-pill        { background: rgba(255, 224, 240, 0.06); color: #f0d7e6;\n"
+        "                  border: 1px solid rgba(255, 190, 222, 0.12); border-radius: 99px;\n"
         "                  padding: 6px 15px; font-size: 12px; font-weight: 600; }\n"
-        ".tv-pill:hover  { background: rgba(255, 133, 184, 0.16); color: #ffffff;\n"
-        "                  border-color: rgba(255, 133, 184, 0.50); }\n"
-        ".tv-pill-on     { background: rgba(255, 133, 184, 0.20);\n"
+        ".tv-pill:hover  { background: rgba(255, 133, 184, 0.18); color: #ffffff;\n"
+        "                  border-color: rgba(255, 133, 184, 0.56); }\n"
+        ".tv-pill-on     { background: linear-gradient(135deg, rgba(255, 133, 184, 0.26), rgba(196, 155, 255, 0.26));\n"
         "                  color: #ffffff; border-color: #ff85b8; }\n"
         ".tv-card        { background: transparent; border: none; padding: 14px; }\n"
         "flowboxchild    { outline-style: none; background: transparent; }\n"
-        ".tv-wtitle      { color: #f4eef2; font-size: 13px; font-weight: 600; }\n"
-        ".tv-active-pill { background: rgba(255, 133, 184, 0.18); color: #ff85b8;\n"
-        "                  border: 1px solid rgba(255, 133, 184, 0.42); border-radius: 99px;\n"
+        ".tv-wtitle      { color: #f8dfe9; font-size: 13px; font-weight: 600; }\n"
+        ".tv-active-pill { background: rgba(255, 133, 184, 0.22); color: #ffb3d9;\n"
+        "                  border: 1px solid rgba(255, 133, 184, 0.45); border-radius: 99px;\n"
         "                  padding: 1px 7px; font-size: 9.5px; font-weight: 700; }\n"
-        ".tv-badge       { background: rgba(255, 255, 255, 0.08); color: #c49bff;\n"
+        ".tv-badge       { background: rgba(255, 224, 240, 0.08); color: #c49bff;\n"
         "                  border-radius: 6px; padding: 2px 7px; font-size: 10px; font-weight: 700; }\n"
-        ".tv-close       { color: #9d91a3; background: transparent; border: none;\n"
+        ".tv-close       { color: #b8a8c2; background: transparent; border: none;\n"
         "                  border-radius: 8px; padding: 1px 6px; font-size: 14px; font-weight: bold; }\n"
-        ".tv-close:hover { background: rgba(255, 92, 138, 0.35); color: #ffffff; }\n"
-        ".tv-dock        { background: rgba(15, 9, 20, 0.84); border-radius: 16px;\n"
-        "                  border: 1px solid rgba(255, 255, 255, 0.09); padding: 12px 16px;\n"
-        "                  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }\n"
-        ".tv-desk-card   { background: linear-gradient(180deg, rgba(28, 17, 36, 0.92), rgba(20, 12, 26, 0.94));\n"
-        "                  border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.09);\n"
+        ".tv-close:hover { background: rgba(255, 92, 138, 0.36); color: #ffffff; }\n"
+        ".tv-dock        { background: rgba(13, 9, 17, 0.86); border-radius: 16px;\n"
+        "                  border: 1px solid rgba(255, 190, 222, 0.11); padding: 12px 16px;\n"
+        "                  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.50); }\n"
+        ".tv-desk-card   { background: linear-gradient(180deg, rgba(28, 17, 36, 0.92), rgba(21, 15, 28, 0.94));\n"
+        "                  border-radius: 12px; border: 1px solid rgba(255, 190, 222, 0.10);\n"
         "                  padding: 10px 16px; }\n"
-        ".tv-desk-card:hover { border-color: rgba(255, 133, 184, 0.65);\n"
-        "                  background: linear-gradient(180deg, rgba(36, 22, 46, 0.96), rgba(24, 15, 32, 0.97)); }\n"
+        ".tv-desk-card:hover { border-color: rgba(255, 133, 184, 0.72);\n"
+        "                  background: linear-gradient(180deg, rgba(38, 22, 48, 0.96), rgba(24, 15, 32, 0.97)); }\n"
         ".tv-desk-active { border: 2px solid #ff85b8;\n"
-        "                  background: linear-gradient(180deg, rgba(44, 24, 54, 0.97), rgba(28, 16, 36, 0.98));\n"
-        "                  box-shadow: 0 0 16px rgba(255, 133, 184, 0.28); }\n"
-        ".tv-desk-name   { color: #f4eef2; font-size: 13px; font-weight: 700; }\n"
-        ".tv-desk-meta   { color: #9d91a3; font-size: 11px; }\n"
-        ".tv-dot-more    { color: #9d91a3; font-size: 10px; font-weight: 700; }\n";
+        "                  background: linear-gradient(180deg, rgba(48, 26, 58, 0.97), rgba(28, 16, 36, 0.98));\n"
+        "                  box-shadow: 0 0 18px rgba(255, 133, 184, 0.34); }\n"
+        ".tv-desk-name   { color: #f8dfe9; font-size: 13px; font-weight: 700; }\n"
+        ".tv-desk-meta   { color: #b8a8c2; font-size: 11px; }\n"
+        ".tv-dot-more    { color: #b8a8c2; font-size: 10px; font-weight: 700; }\n";
     GtkCssProvider *prov = gtk_css_provider_new();
     gtk_css_provider_load_from_data(prov, g_sakura_theme ? css_sakura : css_fluent, -1, NULL);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),

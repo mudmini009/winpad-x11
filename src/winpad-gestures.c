@@ -613,8 +613,8 @@ static void init_osd_window(void) {
         XSetWindowAttributes swa;
         memset(&swa, 0, sizeof(swa));
         swa.override_redirect = True;
-        swa.background_pixel = 0x141824;
-        swa.border_pixel = 0x7aa2f7;
+        swa.background_pixel = (g_cfg.theme == THEME_SAKURA) ? 0x0d0911 : 0x141824;
+        swa.border_pixel = (g_cfg.theme == THEME_SAKURA) ? 0xff85b8 : 0x7aa2f7;
         swa.save_under = True;
         g_osd_win = XCreateWindow(g_dpy, g_root, 0, 0, OSD_W, OSD_H, 1,
                                   CopyFromParent, InputOutput, CopyFromParent,
@@ -794,8 +794,8 @@ static void render_osd_frame(long tnow) {
     rounded_rect(cr, 1.0, 1.0, OSD_W - 2.0, OSD_H - 2.0, radius);
     cairo_pattern_t *bg = cairo_pattern_create_linear(0, 0, OSD_W, OSD_H);
     if (sakura) {
-        cairo_pattern_add_color_stop_rgba(bg, 0.0, 0.055, 0.035, 0.072, 0.95 * alpha);
-        cairo_pattern_add_color_stop_rgba(bg, 1.0, 0.043, 0.025, 0.058, 0.97 * alpha);
+        cairo_pattern_add_color_stop_rgba(bg, 0.0, 0.082, 0.059, 0.110, 0.95 * alpha);
+        cairo_pattern_add_color_stop_rgba(bg, 1.0, 0.051, 0.035, 0.067, 0.97 * alpha);
     } else {
         cairo_pattern_add_color_stop_rgba(bg, 0.0, 0.078, 0.098, 0.155, 0.94 * alpha);
         cairo_pattern_add_color_stop_rgba(bg, 1.0, 0.055, 0.068, 0.115, 0.96 * alpha);
@@ -806,9 +806,9 @@ static void render_osd_frame(long tnow) {
 
     cairo_pattern_t *brd = cairo_pattern_create_linear(0, 0, OSD_W, 0);
     if (sakura) {
-        cairo_pattern_add_color_stop_rgba(brd, 0.0, 1.00, 0.52, 0.72, 0.36 * alpha);
-        cairo_pattern_add_color_stop_rgba(brd, 0.5, 0.96, 0.70, 0.85, 0.24 * alpha);
-        cairo_pattern_add_color_stop_rgba(brd, 1.0, 0.77, 0.61, 0.97, 0.34 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 0.0, 1.00, 0.522, 0.722, 0.56 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 0.5, 1.00, 0.702, 0.851, 0.60 * alpha);
+        cairo_pattern_add_color_stop_rgba(brd, 1.0, 0.769, 0.608, 1.00, 0.56 * alpha);
     } else {
         cairo_pattern_add_color_stop_rgba(brd, 0.0, 0.49, 0.81, 1.0, 0.50 * alpha);
         cairo_pattern_add_color_stop_rgba(brd, 0.5, 0.48, 0.64, 0.97, 0.58 * alpha);
@@ -836,7 +836,7 @@ static void render_osd_frame(long tnow) {
     cairo_select_font_face(cr, font_fam, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 14.0);
     if (sakura)
-        cairo_set_source_rgba(cr, 0.96, 0.94, 0.96, alpha);
+        cairo_set_source_rgba(cr, 0.973, 0.875, 0.914, alpha);
     else
         cairo_set_source_rgba(cr, 0.96, 0.97, 1.0, alpha);
     cairo_move_to(cr, hx, 27.0);
@@ -845,7 +845,7 @@ static void render_osd_frame(long tnow) {
     cairo_select_font_face(cr, font_fam, CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
     cairo_set_font_size(cr, 12.0);
     if (sakura)
-        cairo_set_source_rgba(cr, 0.68, 0.62, 0.72, 0.92 * alpha);
+        cairo_set_source_rgba(cr, 0.74, 0.65, 0.78, 0.92 * alpha);
     else
         cairo_set_source_rgba(cr, 0.62, 0.70, 0.84, 0.90 * alpha);
     cairo_move_to(cr, hx + te.x_advance + 7.0, 27.0);
@@ -864,9 +864,15 @@ static void render_osd_frame(long tnow) {
     for (int i = 0; i < tiles; i++) {
         double tx = sx + i * (tile_w + gap);
         rounded_rect(cr, tx, sy, tile_w, tile_h, 7.0);
-        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, (i == clamped_target ? 0.14 : 0.06) * alpha);
-        cairo_fill_preserve(cr);
-        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10 * alpha);
+        if (sakura) {
+            cairo_set_source_rgba(cr, 1.0, 0.85, 0.93, (i == clamped_target ? 0.14 : 0.06) * alpha);
+            cairo_fill_preserve(cr);
+            cairo_set_source_rgba(cr, 1.0, 0.82, 0.92, 0.12 * alpha);
+        } else {
+            cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, (i == clamped_target ? 0.14 : 0.06) * alpha);
+            cairo_fill_preserve(cr);
+            cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.10 * alpha);
+        }
         cairo_set_line_width(cr, 1.0);
         cairo_stroke(cr);
 
