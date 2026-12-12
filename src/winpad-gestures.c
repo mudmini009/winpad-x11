@@ -28,7 +28,7 @@
 #include <X11/keysym.h>
 #include <X11/XF86keysym.h>
 
-#define WINPAD_VERSION "1.5.0"
+#define WINPAD_VERSION "1.7.0"
 #define MAX_SLOTS 16
 #define ALT_WATCHDOG_MS 15000L
 #define THREE_F_SETTLE_MS 24L
@@ -110,6 +110,10 @@ typedef struct {
     int edge_drag_slide;
     double edge_drag_margin_mm;
     double edge_drag_speed;
+    int edge_scroll_slide;
+    double edge_scroll_margin_mm;
+    double edge_scroll_speed;
+    int edge_scroll_natural;
 } Config;
 
 typedef struct {
@@ -145,6 +149,7 @@ static int g_alt_tab_idx = 0;
 static int g_alt_tab_count = 0;
 static int g_xfwm_cycle_workspaces = 0;
 static int g_xfwm_cycle_minimized = 1;
+static int g_xfce_natural_scroll = 1;
 static int g_use_arrow_alttab = 0;
 static char g_tp_name_muted[256] = {0};
 
@@ -335,6 +340,39 @@ static void load_xfwm4_cycle_prefs(void) {
     fclose(f);
 }
 
+static void load_xfce_scroll_pref(void) {
+    g_xfce_natural_scroll = 1;
+
+    char path[512];
+    expand_home("~/.config/xfce4/xfconf/xfce-perchannel-xml/pointers.xml", path, sizeof(path));
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+
+    char line[512];
+    int depth = 0;
+    int in_touchpad = 0;
+    while (fgets(line, sizeof(line), f)) {
+        int opens = strstr(line, "<property ") != NULL;
+        int self_close = strstr(line, "/>") != NULL;
+        int closes = strstr(line, "</property>") != NULL;
+
+        if (opens && !self_close) {
+            depth++;
+            if (depth == 2 && strstr(line, "_Touchpad"))
+                in_touchpad = 1;
+        }
+        if (in_touchpad && strstr(line, "name=\"ReverseScrolling\"")) {
+            if (strstr(line, "value=\"false\"")) g_xfce_natural_scroll = 0;
+            else if (strstr(line, "value=\"true\"")) g_xfce_natural_scroll = 1;
+        }
+        if (closes) {
+            if (depth == 2) in_touchpad = 0;
+            if (depth > 0) depth--;
+        }
+    }
+    fclose(f);
+}
+
 static void load_config(void) {
     memset(&g_cfg, 0, sizeof(g_cfg));
     snprintf(g_cfg.device, sizeof(g_cfg.device), "auto");
@@ -361,9 +399,16 @@ static void load_config(void) {
     g_cfg.edge_drag_slide = 1;
     g_cfg.edge_drag_margin_mm = 6.0;
     g_cfg.edge_drag_speed = 460.0;
+    g_cfg.edge_scroll_slide = 1;
+    g_cfg.edge_scroll_margin_mm = 6.5;
+    g_cfg.edge_scroll_speed = 14.0;
+    g_cfg.edge_scroll_natural = -1;
     g_cfg.theme = THEME_FLUENT;
 
     load_xfwm4_cycle_prefs();
+    load_xfce_scroll_pref();
+
+    int has_four_v_thresh = 0;
 
     char path[512];
     expand_home("~/.config/winpad-gestures.conf", path, sizeof(path));
@@ -440,11 +485,15 @@ static void load_config(void) {
             double val = atof(v);
             if (val >= 3.0 && val <= 80.0) {
                 g_cfg.four_h_thresh_mm = val;
-                g_cfg.four_v_thresh_mm = val + 0.5;
+                if (!has_four_v_thresh)
+                    g_cfg.four_v_thresh_mm = val + 0.5;
             }
         } else if (strcmp(k, "four_finger_v_thresh_mm") == 0) {
             double val = atof(v);
-            if (val >= 3.0 && val <= 80.0) g_cfg.four_v_thresh_mm = val;
+            if (val >= 3.0 && val <= 80.0) {
+                g_cfg.four_v_thresh_mm = val;
+                has_four_v_thresh = 1;
+            }
         } else if (strcmp(k, "four_finger_step_mm") == 0) {
             double val = atof(v);
             if (val >= 6.0 && val <= 80.0) g_cfg.four_h_step_mm = val;
@@ -471,6 +520,17 @@ static void load_config(void) {
         } else if (strcmp(k, "edge_drag_speed") == 0) {
             double val = atof(v);
             if (val >= 80.0 && val <= 2000.0) g_cfg.edge_drag_speed = val;
+        } else if (strcmp(k, "edge_scroll_slide") == 0) {
+            g_cfg.edge_scroll_slide = parse_bool(v);
+        } else if (strcmp(k, "edge_scroll_margin_mm") == 0) {
+            double val = atof(v);
+            if (val >= 2.0 && val <= 25.0) g_cfg.edge_scroll_margin_mm = val;
+        } else if (strcmp(k, "edge_scroll_speed") == 0) {
+            double val = atof(v);
+            if (val >= 2.0 && val <= 60.0) g_cfg.edge_scroll_speed = val;
+        } else if (strcmp(k, "edge_scroll_natural") == 0) {
+            if (strcmp(v, "auto") == 0) g_cfg.edge_scroll_natural = -1;
+            else g_cfg.edge_scroll_natural = parse_bool(v) ? 1 : 0;
         }
     }
     fclose(f);
@@ -1404,6 +1464,36 @@ static int is_pointer_btn1_pressed(void) {
     return 0;
 }
 
+static int compute_edge_intrusion(const TouchpadInfo *tp, double fx, double fy,
+                                  double margin_mm, double *out_ex, double *out_ey) {
+    *out_ex = 0.0;
+    *out_ey = 0.0;
+    double span_x = (double)(tp->max_x - tp->min_x);
+    double span_y = (double)(tp->max_y - tp->min_y);
+    double mx_cnt = margin_mm * tp->res_x;
+    double my_cnt = margin_mm * tp->res_y;
+    if (mx_cnt > span_x * 0.22) mx_cnt = span_x * 0.22;
+    if (my_cnt > span_y * 0.22) my_cnt = span_y * 0.22;
+    if (mx_cnt < 1.0 || my_cnt < 1.0) return 0;
+
+    double ex = 0.0, ey = 0.0;
+    if (fx <= (double)tp->min_x + mx_cnt)
+        ex = -(((double)tp->min_x + mx_cnt - fx) / mx_cnt);
+    else if (fx >= (double)tp->max_x - mx_cnt)
+        ex = (fx - ((double)tp->max_x - mx_cnt)) / mx_cnt;
+
+    if (fy <= (double)tp->min_y + my_cnt)
+        ey = -(((double)tp->min_y + my_cnt - fy) / my_cnt);
+    else if (fy >= (double)tp->max_y - my_cnt)
+        ey = (fy - ((double)tp->max_y - my_cnt)) / my_cnt;
+
+    if (ex < -1.0) ex = -1.0; else if (ex > 1.0) ex = 1.0;
+    if (ey < -1.0) ey = -1.0; else if (ey > 1.0) ey = 1.0;
+    *out_ex = ex;
+    *out_ey = ey;
+    return 1;
+}
+
 static void tick_edge_drag(long tnow, int btn_left_down, int *edge_sliding,
                            double edge_vx, double edge_vy,
                            double *edge_rem_x, double *edge_rem_y,
@@ -1435,6 +1525,55 @@ static void tick_edge_drag(long tnow, int btn_left_down, int *edge_sliding,
         XTestFakeRelativeMotionEvent(g_dpy, mx, my, CurrentTime);
         XFlush(g_dpy);
     }
+}
+
+static void emit_scroll_ticks(unsigned int button, int count) {
+    if (!g_dpy || !button || count <= 0) return;
+    for (int i = 0; i < count; i++) {
+        XTestFakeButtonEvent(g_dpy, button, True, CurrentTime);
+        XTestFakeButtonEvent(g_dpy, button, False, CurrentTime);
+    }
+}
+
+static void tick_edge_scroll(long tnow, int scroll_sliding,
+                             double scroll_vx, double scroll_vy,
+                             double *scroll_rem_x, double *scroll_rem_y,
+                             long *scroll_last_tick_ms) {
+    if (!scroll_sliding || !g_dpy) return;
+    if (tnow - *scroll_last_tick_ms < 15L) return;
+
+    long dt = tnow - *scroll_last_tick_ms;
+    if (dt <= 0) dt = 16L;
+    if (dt > 60L) dt = 60L;
+    *scroll_last_tick_ms = tnow;
+
+    double dt_s = (double)dt / 1000.0;
+    *scroll_rem_x += scroll_vx * dt_s;
+    *scroll_rem_y += scroll_vy * dt_s;
+
+    int sx = (int)trunc(*scroll_rem_x);
+    int sy = (int)trunc(*scroll_rem_y);
+    *scroll_rem_x -= (double)sx;
+    *scroll_rem_y -= (double)sy;
+
+    if (sx > 3) sx = 3; else if (sx < -3) sx = -3;
+    if (sy > 3) sy = 3; else if (sy < -3) sy = -3;
+
+    int nat = (g_cfg.edge_scroll_natural >= 0) ? g_cfg.edge_scroll_natural : g_xfce_natural_scroll;
+    int sent = 0;
+    if (sy != 0) {
+        /* Natural: top edge (sy < 0) scrolls down (Btn 5), bottom edge (sy > 0) scrolls up (Btn 4) */
+        unsigned int btn = (sy < 0) ? (nat ? 5U : 4U) : (nat ? 4U : 5U);
+        emit_scroll_ticks(btn, abs(sy));
+        sent = 1;
+    }
+    if (sx != 0) {
+        /* Natural: left edge (sx < 0) scrolls right (Btn 7), right edge (sx > 0) scrolls left (Btn 6) */
+        unsigned int btn = (sx < 0) ? (nat ? 7U : 6U) : (nat ? 6U : 7U);
+        emit_scroll_ticks(btn, abs(sx));
+        sent = 1;
+    }
+    if (sent) XFlush(g_dpy);
 }
 
 static void evaluate_three_finger_gesture(double res_x, double res_y, double accum_x, double accum_y,
@@ -1638,6 +1777,15 @@ int main(int argc, char **argv) {
         double edge_rem_x = 0.0, edge_rem_y = 0.0;
         long edge_last_tick_ms = 0;
 
+        /* 2-finger scroll edge auto-continue state */
+        double two_f_travel_mm = 0.0;
+        double two_f_abs_dx_mm = 0.0, two_f_abs_dy_mm = 0.0;
+        int two_f_inner_seen = 0;
+        int scroll_sliding = 0;
+        double scroll_vx = 0.0, scroll_vy = 0.0;
+        double scroll_rem_x = 0.0, scroll_rem_y = 0.0;
+        long scroll_last_tick_ms = 0;
+
         while (g_running) {
             if (g_reload_cfg) {
                 g_reload_cfg = 0;
@@ -1657,9 +1805,14 @@ int main(int argc, char **argv) {
                                edge_vx, edge_vy, &edge_rem_x, &edge_rem_y,
                                &edge_last_tick_ms);
             }
+            if (scroll_sliding) {
+                tick_edge_scroll(tnow_loop, scroll_sliding,
+                                 scroll_vx, scroll_vy, &scroll_rem_x, &scroll_rem_y,
+                                 &scroll_last_tick_ms);
+            }
 
             int timeout_ms = 1000;
-            if (g_osd_visible || edge_sliding) timeout_ms = 16; /* 60fps smooth OSD / edge drag glide */
+            if (g_osd_visible || edge_sliding || scroll_sliding) timeout_ms = 16; /* 60fps smooth OSD / edge glide */
             else if (g_alt_held && drop_pending_since > 0) timeout_ms = 20;
             else if (mode_fingers == 3 && !gesture_fired && !g_alt_held && !three_tv_scrub) timeout_ms = 12;
 
@@ -1679,6 +1832,11 @@ int main(int argc, char **argv) {
                     tick_edge_drag(tnow, btn_left_down, &edge_sliding,
                                    edge_vx, edge_vy, &edge_rem_x, &edge_rem_y,
                                    &edge_last_tick_ms);
+                }
+                if (scroll_sliding) {
+                    tick_edge_scroll(tnow, scroll_sliding,
+                                     scroll_vx, scroll_vy, &scroll_rem_x, &scroll_rem_y,
+                                     &scroll_last_tick_ms);
                 }
                 if (mode_fingers == 3 && !gesture_fired && !g_alt_held && !three_tv_scrub &&
                     !four_f_locked && drop_pending_since == 0 &&
@@ -1769,16 +1927,26 @@ int main(int argc, char **argv) {
                     edge_vx = edge_vy = 0.0;
                     edge_rem_x = edge_rem_y = 0.0;
                     edge_last_tick_ms = 0;
+                    two_f_travel_mm = 0.0;
+                    two_f_abs_dx_mm = two_f_abs_dy_mm = 0.0;
+                    two_f_inner_seen = 0;
+                    scroll_sliding = 0;
+                    scroll_vx = scroll_vy = 0.0;
+                    scroll_rem_x = scroll_rem_y = 0.0;
+                    scroll_last_tick_ms = 0;
                 } else if (ev->type == EV_SYN && ev->code == SYN_REPORT) {
                     int n_active = 0;
                     int one_slot = -1;
                     double sum_dx = 0.0, sum_dy = 0.0;
+                    double sum_x = 0.0, sum_y = 0.0;
                     int shared = 0;
 
                     for (int s = 0; s < MAX_SLOTS; s++) {
                         if (slots[s].tracking_id >= 0) {
                             one_slot = s;
                             n_active++;
+                            sum_x += (double)slots[s].x;
+                            sum_y += (double)slots[s].y;
                             if (slots[s].was_active) {
                                 sum_dx += (double)(slots[s].x - slots[s].prev_x);
                                 sum_dy += (double)(slots[s].y - slots[s].prev_y);
@@ -1847,6 +2015,13 @@ int main(int argc, char **argv) {
                         edge_vx = edge_vy = 0.0;
                         edge_rem_x = edge_rem_y = 0.0;
                         edge_last_tick_ms = 0;
+                        two_f_travel_mm = 0.0;
+                        two_f_abs_dx_mm = two_f_abs_dy_mm = 0.0;
+                        two_f_inner_seen = 0;
+                        scroll_sliding = 0;
+                        scroll_vx = scroll_vy = 0.0;
+                        scroll_rem_x = scroll_rem_y = 0.0;
+                        scroll_last_tick_ms = 0;
                         continue;
                     }
 
@@ -1860,6 +2035,11 @@ int main(int argc, char **argv) {
                         edge_sliding = 0;
                         edge_vx = edge_vy = 0.0;
                         edge_rem_x = edge_rem_y = 0.0;
+                    }
+                    if (fingers != 2 && scroll_sliding) {
+                        scroll_sliding = 0;
+                        scroll_vx = scroll_vy = 0.0;
+                        scroll_rem_x = scroll_rem_y = 0.0;
                     }
 
                     /* Preserve fast initial flick momentum during rapid finger landing (<55ms) */
@@ -1877,6 +2057,11 @@ int main(int argc, char **argv) {
                         three_tv_scrub = 0;
                         four_ws_scrub = 0;
                         gesture_start_ms = tnow;
+                        if (mode_fingers == 2) {
+                            two_f_travel_mm = 0.0;
+                            two_f_abs_dx_mm = two_f_abs_dy_mm = 0.0;
+                            two_f_inner_seen = 0;
+                        }
                     } else if (fingers < mode_fingers) {
                         if (mode_fingers >= 3) {
                             long drop_wait = g_alt_held ? DROP_ALT_HYSTERESIS_MS : DROP_HYSTERESIS_MS;
@@ -1893,6 +2078,11 @@ int main(int argc, char **argv) {
                                 three_tv_scrub = 0;
                                 four_ws_scrub = 0;
                                 gesture_start_ms = tnow;
+                                if (mode_fingers == 2) {
+                                    two_f_travel_mm = 0.0;
+                                    two_f_abs_dx_mm = two_f_abs_dy_mm = 0.0;
+                                    two_f_inner_seen = 0;
+                                }
                             }
                         } else {
                             mode_fingers = fingers;
@@ -1912,6 +2102,11 @@ int main(int argc, char **argv) {
                         touch_travel_mm += step_dist_mm;
                         if (mode_fingers == 1 && peak_fingers == 1)
                             one_f_travel_mm += step_dist_mm;
+                        else if (mode_fingers == 2 && peak_fingers == 2) {
+                            two_f_travel_mm += step_dist_mm;
+                            two_f_abs_dx_mm += fabs(fdx) / res_x;
+                            two_f_abs_dy_mm += fabs(fdy) / res_y;
+                        }
                     }
 
                     double dx_mm = accum_x / res_x;
@@ -1921,37 +2116,15 @@ int main(int argc, char **argv) {
 
                     /* 1-finger double-tap/click-drag edge auto-slide */
                     if (mode_fingers == 1 && peak_fingers == 1 && g_cfg.edge_drag_slide && one_slot >= 0) {
-                        double span_x = (double)(tp.max_x - tp.min_x);
-                        double span_y = (double)(tp.max_y - tp.min_y);
-                        double mx_cnt = g_cfg.edge_drag_margin_mm * res_x;
-                        double my_cnt = g_cfg.edge_drag_margin_mm * res_y;
-                        if (mx_cnt > span_x * 0.22) mx_cnt = span_x * 0.22;
-                        if (my_cnt > span_y * 0.22) my_cnt = span_y * 0.22;
-
-                        if (mx_cnt >= 1.0 && my_cnt >= 1.0) {
-                            double fx = (double)slots[one_slot].x;
-                            double fy = (double)slots[one_slot].y;
-                            double ex = 0.0, ey = 0.0;
-
-                            if (fx <= (double)tp.min_x + mx_cnt)
-                                ex = -(((double)tp.min_x + mx_cnt - fx) / mx_cnt);
-                            else if (fx >= (double)tp.max_x - mx_cnt)
-                                ex = (fx - ((double)tp.max_x - mx_cnt)) / mx_cnt;
-
-                            if (fy <= (double)tp.min_y + my_cnt)
-                                ey = -(((double)tp.min_y + my_cnt - fy) / my_cnt);
-                            else if (fy >= (double)tp.max_y - my_cnt)
-                                ey = (fy - ((double)tp.max_y - my_cnt)) / my_cnt;
-
-                            if (ex < -1.0) ex = -1.0; else if (ex > 1.0) ex = 1.0;
-                            if (ey < -1.0) ey = -1.0; else if (ey > 1.0) ey = 1.0;
-
+                        double ex = 0.0, ey = 0.0;
+                        if (compute_edge_intrusion(&tp, (double)slots[one_slot].x, (double)slots[one_slot].y,
+                                                   g_cfg.edge_drag_margin_mm, &ex, &ey)) {
                             if (ex == 0.0 && ey == 0.0) {
                                 one_f_inner_seen = 1;
                                 edge_sliding = 0;
                                 edge_vx = edge_vy = 0.0;
                                 edge_rem_x = edge_rem_y = 0.0;
-                            } else if ((btn_left_down || one_f_inner_seen || one_f_travel_mm >= 2.0) &&
+                            } else if ((one_f_inner_seen || one_f_travel_mm >= 2.0) &&
                                        (btn_left_down || is_pointer_btn1_pressed())) {
                                 edge_vx = (ex != 0.0)
                                               ? (ex > 0.0 ? 1.0 : -1.0) * g_cfg.edge_drag_speed * (0.40 + 0.60 * fabs(ex))
@@ -1974,22 +2147,70 @@ int main(int argc, char **argv) {
                         }
                     }
 
-                    /* 2-finger horizontal flick -> Back / Forward */
-                    else if (mode_fingers == 2 && peak_fingers == 2 && g_cfg.two_f_mode != TWO_F_OFF &&
-                        !two_f_scroll_locked && !two_f_triggered) {
-                        if (ady >= 5.5) {
-                            two_f_scroll_locked = 1;
-                        } else if (adx >= g_cfg.two_f_min_mm) {
-                            long dt = tnow - gesture_start_ms;
-                            if (adx > 2.5 * ady && dt <= g_cfg.two_f_max_ms) {
-                                two_f_triggered = 1;
-                                any_multi_gesture = 1;
-                                int is_right = (dx_mm > 0.0);
-                                int is_back = (g_cfg.two_f_mode == TWO_F_NATURAL) ? is_right : !is_right;
-                                trigger_back_forward(is_back);
-                            } else {
+                    /* 2-finger horizontal flick + 2-finger edge scroll auto-continue */
+                    else if (mode_fingers == 2 && peak_fingers == 2) {
+                        if (g_cfg.two_f_mode != TWO_F_OFF && !two_f_scroll_locked && !two_f_triggered) {
+                            if (ady >= 5.5) {
                                 two_f_scroll_locked = 1;
+                            } else if (adx >= g_cfg.two_f_min_mm) {
+                                long dt = tnow - gesture_start_ms;
+                                if (adx > 2.5 * ady && dt <= g_cfg.two_f_max_ms) {
+                                    two_f_triggered = 1;
+                                    any_multi_gesture = 1;
+                                    int is_right = (dx_mm > 0.0);
+                                    int is_back = (g_cfg.two_f_mode == TWO_F_NATURAL) ? is_right : !is_right;
+                                    trigger_back_forward(is_back);
+                                } else {
+                                    two_f_scroll_locked = 1;
+                                }
                             }
+                        }
+
+                        if (g_cfg.edge_scroll_slide && !two_f_triggered && n_active >= 2) {
+                            double cx = sum_x / (double)n_active;
+                            double cy = sum_y / (double)n_active;
+                            double ex = 0.0, ey = 0.0;
+                            if (compute_edge_intrusion(&tp, cx, cy, g_cfg.edge_scroll_margin_mm, &ex, &ey)) {
+                                if (ex == 0.0 && ey == 0.0) {
+                                    two_f_inner_seen = 1;
+                                    scroll_sliding = 0;
+                                    scroll_vx = scroll_vy = 0.0;
+                                    scroll_rem_x = scroll_rem_y = 0.0;
+                                } else if (two_f_inner_seen || two_f_travel_mm >= 3.0) {
+                                    int vert_ready = (ey != 0.0) && (two_f_scroll_locked || two_f_abs_dy_mm >= 2.5);
+                                    int horiz_ready = (ex != 0.0) &&
+                                                      (two_f_scroll_locked || g_cfg.two_f_mode == TWO_F_OFF) &&
+                                                      (two_f_abs_dx_mm >= 3.0);
+                                    scroll_vx = horiz_ready
+                                                    ? (ex > 0.0 ? 1.0 : -1.0) * g_cfg.edge_scroll_speed * (0.35 + 0.65 * fabs(ex))
+                                                    : 0.0;
+                                    scroll_vy = vert_ready
+                                                    ? (ey > 0.0 ? 1.0 : -1.0) * g_cfg.edge_scroll_speed * (0.35 + 0.65 * fabs(ey))
+                                                    : 0.0;
+                                    if (scroll_vx != 0.0 || scroll_vy != 0.0) {
+                                        two_f_scroll_locked = 1;
+                                        if (!scroll_sliding) {
+                                            scroll_sliding = 1;
+                                            scroll_last_tick_ms = tnow;
+                                            scroll_rem_x = (scroll_vx > 0.0) ? 0.55 : (scroll_vx < 0.0 ? -0.55 : 0.0);
+                                            scroll_rem_y = (scroll_vy > 0.0) ? 0.55 : (scroll_vy < 0.0 ? -0.55 : 0.0);
+                                            if (g_debug)
+                                                fprintf(stderr, "DEBUG: Edge scroll active vx=%.1f vy=%.1f\n",
+                                                        scroll_vx, scroll_vy);
+                                        }
+                                    } else {
+                                        scroll_sliding = 0;
+                                        scroll_vx = scroll_vy = 0.0;
+                                    }
+                                } else {
+                                    scroll_sliding = 0;
+                                    scroll_vx = scroll_vy = 0.0;
+                                }
+                            }
+                        } else if (scroll_sliding) {
+                            scroll_sliding = 0;
+                            scroll_vx = scroll_vy = 0.0;
+                            scroll_rem_x = scroll_rem_y = 0.0;
                         }
                     }
 

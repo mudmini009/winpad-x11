@@ -25,7 +25,7 @@
 <td width="50%" valign="top">
 
 ### ⚡ Pure C, Zero Bloat
-- **`59 KB` daemon** (~5.1 MB RSS, **0.0% idle CPU**)
+- **`67 KB` daemon** (~5.0 MB RSS, **0.0% idle CPU**)
 - Zero `xdotool`, Python, or Ruby runtime dependencies
 - Direct kernel `evdev` reader works even on older X11 `libinput`
 - Instant `udev` `uaccess` permission — **no reboot or logout**
@@ -60,6 +60,7 @@ Most Linux X11 gesture tools either run heavy scripting runtimes (Ruby/Python), 
 | **3-finger Tap → Search (`Super`)** | **Yes** (auto-mutes Middle Click) | Partial | No | No | No |
 | **4-finger Tap (Media / Notifications)** | **Yes** (`play_pause` / `notifications` / custom) | Partial | No | No | No |
 | **Double-tap Drag Edge Auto-Slide** | **Yes** (60fps edge glide on drag) | No | No | No | No |
+| **2-finger Edge Scroll Auto-Continue** | **Yes** (keeps scrolling at borders) | No | No | No | No |
 | **Interactive `Alt+Tab` scrubbing** | **Yes** (holds `Alt`, clamped at ends) | Partial | No | No | No |
 | **1-swipe = 1-desktop (`4F`)** | **Yes** (Windows 11 default + Fluent OSD) | Manual | Manual | Manual | Manual |
 | **Multi-language XKB layout safe** | **Yes** (`grp:alt_shift_toggle` safe) | No | No | No | No |
@@ -90,6 +91,7 @@ Most Linux X11 gesture tools either run heavy scripting runtimes (Ruby/Python), 
 <summary><strong>Smart responsiveness &amp; anti-misfire engineering</strong></summary>
 
 - **Double-tap & Click-drag Edge Auto-Slide:** When dragging a window, file, or text selection and your finger reaches the outer `6 mm` border/corner of the touchpad, `winpad-gestures` smoothly glides the pointer at 60fps (`Button1` held, zero sticky drop lag) until you pull inward or lift your finger (`edge_drag_slide = true`).
+- **2-finger Edge Scroll Auto-Continue:** When 2-finger scrolling reaches the outer `6.5 mm` border/corner of the touchpad and stops, `winpad-gestures` keeps scrolling seamlessly (`XTest` `Button 4/5/6/7`, auto-matching XFCE `ReverseScrolling` or Windows Natural Scrolling) until you pull back inward or lift a finger (`edge_scroll_slide = true`).
 - **Windows-style 3-finger Tap → `Super` (Search / Whisker Menu):** A quick 3-finger tap (`<= 260 ms`, `<= 3.5 mm` travel) presses `Super_L` to open Search / Whisker Menu on Xubuntu, automatically muting touchpad Middle Click (`Button 2`) while active so it never accidentally pastes or closes tabs (`three_finger_tap = off` restores Linux Middle Click).
 - **Customizable 4-finger Tap:** A quick 4-finger tap (`<= 260 ms`, `<= 3.5 mm` travel, zero mouse-button conflict) triggers **Media Play/Pause (`XF86AudioPlay`)** by default on Xubuntu, or can be switched in config to `notifications` (`xfce4-notifyd-config`), `taskview`, `show_desktop`, `super`, `off`, or any custom command (`four_finger_tap_cmd`).
 - **Fast-landing merge & 45 ms bounce hysteresis:** Preserves rapid initial swipe momentum during multi-finger landing (`< 55 ms`), with a `22 ms` 3-vs-4 settle window, `45 ms` downward-bounce hysteresis, and `4 -> 3` liftoff lock so swipes feel instantaneous while staying misfire-proof.
@@ -111,6 +113,7 @@ Most Linux X11 gesture tools either run heavy scripting runtimes (Ruby/Python), 
 | **1F** | Double-tap & drag at edge/corner | Continues sliding until lifted | 60fps Edge Drag Auto-Slide (`edge_drag_slide = true`) | ✅ Exact |
 | **2F** | Tap | Right-click | `ClickMethod=clickfinger` + `TappingButtonMap=lrm` | ✅ Exact |
 | **2F** | Scroll Up/Down/Left/Right | Natural scroll | `NaturalScrolling=true` + `HorizontalScrolling=true` | ✅ Exact |
+| **2F** | Scroll & hold at edge | Keeps scrolling at border | 2D Edge Scroll Auto-Continue (`edge_scroll_slide = true`) | ✅ Exact |
 | **2F** | Quick horizontal flick | Browser Back / Forward | `XF86Back`/`Forward` + IDE `Alt+←/→` (terminal-safe) | ✅ Exact |
 | **2F** | Pinch In / Out | App zoom | Handled by apps supporting `libinput` XI2.4 gestures | ℹ️ App-dependent |
 | **3F** | Tap | Windows Search | Sends `Super_L` (Whisker Menu / Search; `off` restores Middle Click) | ✅ Exact |
@@ -168,7 +171,7 @@ Baseline measured on Ubuntu 22.04 / Xubuntu (`x86_64`, compiled with `gcc -O2 -f
 
 | Component | Binary Size | Memory (RSS) | Idle CPU |
 |---|---:|---:|---:|
-| `winpad-gestures` (background daemon) | **59 KB** | **~5.1 MB (`5188 KB`)** | **0.0%** (`poll()`) |
+| `winpad-gestures` (background daemon) | **67 KB** | **~5.0 MB (`5144 KB`)** | **0.0%** (`poll()`) |
 | `winpad-taskview` (on-demand Task View) | **71 KB** | **0 MB idle** (exits on close) | **0.0%** |
 
 ---
@@ -228,6 +231,12 @@ device = auto
 edge_drag_slide = true
 edge_drag_margin_mm = 6.0
 edge_drag_speed = 460
+
+# 2-finger Edge Scroll Auto-Continue (keeps scrolling smoothly when 2 fingers reach touchpad edge)
+edge_scroll_slide = true
+edge_scroll_margin_mm = 6.5
+edge_scroll_speed = 14.0
+edge_scroll_natural = auto
 
 # 2-finger horizontal flick: natural (right=Back, left=Forward) | arrow | off
 two_finger_swipe = natural

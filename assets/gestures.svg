@@ -28,14 +28,14 @@
     <circle cx="28" cy="28" r="13" fill="#ffb3d9" fill-opacity="0.18"/>
     <text x="28" y="33" text-anchor="middle" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="800">2F</text>
     <text x="50" y="33" fill="#f8dfe9" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700">Two Fingers</text>
-    <rect x="294" y="17" width="100" height="22" rx="11" fill="#ffb3d9" fill-opacity="0.12" stroke="#ffb3d9" stroke-opacity="0.32"/>
-    <text x="344" y="32" text-anchor="middle" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700">Scroll-Locked</text>
+    <rect x="286" y="17" width="108" height="22" rx="11" fill="#ffb3d9" fill-opacity="0.12" stroke="#ffb3d9" stroke-opacity="0.32"/>
+    <text x="340" y="32" text-anchor="middle" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="10.5" font-weight="700">Edge Auto-Scroll</text>
 
-    <text x="20" y="68" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">Tap &amp; Natural Scroll</text>
-    <text x="20" y="86" fill="#b8a8c2" font-family="Segoe UI, sans-serif" font-size="12">Right click anywhere + smooth 2D Windows Natural Scroll</text>
+    <text x="20" y="68" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">Scroll + Hold at Border to Keep Scrolling</text>
+    <text x="20" y="86" fill="#b8a8c2" font-family="Segoe UI, sans-serif" font-size="12">2D Natural Scroll continues seamlessly when hitting top/bottom/side edges</text>
 
-    <text x="20" y="116" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">Quick Horizontal Flick Left / Right</text>
-    <text x="20" y="134" fill="#b8a8c2" font-family="Segoe UI, sans-serif" font-size="12">Forward / Back in browsers, files &amp; IDEs (auto-skips terminals)</text>
+    <text x="20" y="116" fill="#ffb3d9" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700">Right-Click Tap &amp; Horizontal Back / Forward Flick</text>
+    <text x="20" y="134" fill="#b8a8c2" font-family="Segoe UI, sans-serif" font-size="12">2F tap right-clicks  •  Quick flicks navigate browsers &amp; IDEs (terminal-safe)</text>
   </g>
 
   <!-- Card 3 (Bottom-Left): 3 Fingers -->

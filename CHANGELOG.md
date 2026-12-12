@@ -2,6 +2,12 @@
 
 All notable changes to `winpad-x11` are documented in this file.
 
+## [1.7.0] - 2026-12-12
+
+### Added & Improved
+- **2-finger Edge Scroll Auto-Continue (`edge_scroll_slide = true`):** Scrolling with two fingers into the outer `6.5 mm` border/corner of the touchpad seamlessly continues scrolling vertically or horizontally (`XTest` `Button 4/5/6/7`, `0%` idle CPU) until you pull back inward or lift your fingers. Auto-matches XFCE `ReverseScrolling` (`pointers.xml`) via `edge_scroll_natural = auto` (default Windows Natural Scrolling).
+- **Shared Edge-Zone Helper & Click-Hold Guard:** Unified edge intrusion math (`compute_edge_intrusion()`) between 1-finger edge drag (`edge_drag_slide`) and 2-finger edge scroll (`edge_scroll_slide`), guarded stationary physical click-hold on the bottom edge (`>= 2 mm` travel or inner entry required), and preserved explicit `four_finger_v_thresh_mm` order in config parsing.
+
 ## [1.6.0] - 2026-12-08
 
 ### Added & Improved
